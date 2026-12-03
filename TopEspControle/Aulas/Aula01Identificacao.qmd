@@ -984,7 +984,7 @@ def mqr(Phi, Y, lam=1.0, delta=1e3):
     return TH
 ```
 
-[No C2000, as mesmas quatro linhas em `float`, com $p = 4$: algumas dezenas de multiplicações por período. Usado no controle FCS adaptativo do inversor ([ConversoresPotencia, VSI05](https://raphateixeira.github.io/ConversoresPotencia/)).]{.muted .smaller}
+[No C2000, as mesmas quatro linhas em `float`, com $p = 4$: algumas dezenas de multiplicações por período. Usado no controle FCS adaptativo do inversor ([InversorTrifasico, VSI05](https://raphateixeira.github.io/InversorTrifasico/)).]{.muted .smaller}
 
 # Caso real: filtro Sallen-Key na LaunchPad
 
@@ -1253,7 +1253,7 @@ Instrução por pares: votação individual, 2 min de discussão em duplas, nova
 **Material de origem e aplicações**
 
 - [Notas: Identificação de Sistemas](https://raphateixeira.github.io/Notas/) (ajuste de reta, PRBS, ARX)
-- [ConversoresPotencia](https://raphateixeira.github.io/ConversoresPotencia/): ARX do inversor (VSI02), PRBS no Buck, MQR no FCS adaptativo
+- [InversorTrifasico](https://raphateixeira.github.io/InversorTrifasico/): ARX do inversor (VSI02), PRBS no Buck, MQR no FCS adaptativo
 - Próximas aulas: SINDy e Koopman usam este mesmo estimador com regressores não lineares
 :::
 ::::
