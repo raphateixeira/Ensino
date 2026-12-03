@@ -1,0 +1,306 @@
+/*-- scss:defaults --*/
+
+// =====================================================================
+// Tema "Horizonte" — Aula 4, Controle preditivo (MPC).
+// Somado ao rtx.scss da extensão (theme: [mpc-tema.scss] no documento);
+// não altera _extensions/rtx.
+//
+// Visual: papel quente, títulos em Space Grotesk à esquerda com um traço
+// âmbar, texto em Inter. O motivo é a linha do horizonte: passado sólido,
+// "agora", futuro tracejado (divisores de seção e marcadores).
+//
+// Cor com função (letras de \eq, .t-x e das animações):
+//   a  âmbar     referência r (o alvo)
+//   b  violeta   entrada u, plano U (o que o MPC decide)
+//   c  azul      estado x
+//   d  verde-azul saída y, medida e predita ŷ
+//   e  vermelho  limites e restrições
+//   f  oliva     peso λ (ajuste)
+//   g  petróleo  matrizes de predição F, G
+//   h  ardósia   horizonte N
+//
+// Parser do Quarto: sempre um espaço depois de ":" nas declarações.
+// =====================================================================
+
+$hz-paper: #FBF9F4;
+$hz-ink: #1D2530;
+$hz-muted: #6B7280;
+$hz-rule: #E4DED2;
+$hz-teal: #0E4D4F;
+$hz-amber: #E08A1E;
+$hz-violet: #6A4BD8;
+$hz-blue: #2F6FB0;
+$hz-green: #13998E;
+$hz-red: #D7443E;
+$hz-olive: #5E8C31;
+$hz-slate: #6B7F99;
+$hz-deep: #0C3436;
+
+/*-- scss:rules --*/
+
+@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600;700&display=swap");
+
+:root {
+  --nova-bg: #{$hz-paper};
+  --eq-a: #{$hz-amber};
+  --eq-b: #{$hz-violet};
+  --eq-c: #{$hz-blue};
+  --eq-d: #{$hz-green};
+  --eq-e: #{$hz-red};
+  --eq-f: #{$hz-olive};
+  --eq-g: #{$hz-teal};
+  --eq-h: #{$hz-slate};
+  --anim-ink: #{$hz-ink};
+  --anim-muted: #{$hz-muted};
+  --anim-rule: #{$hz-rule};
+  --anim-rose: #{$hz-red};
+  --anim-serif: "Space Grotesk", "Inter", sans-serif;
+  --anim-sans: "Inter", "Helvetica Neue", Arial, sans-serif;
+  --hz-mono: "JetBrains Mono", Menlo, monospace;
+  // paleta das animações novas (mpc-plus.js)
+  --hz-bg: #{$hz-paper};
+  --hz-ink: #{$hz-ink};
+  --hz-muted: #{$hz-muted};
+  --hz-grid: #{$hz-rule};
+  --hz-axis: #9AA1AB;
+  --hz-ref: #{$hz-amber};
+  --hz-u: #{$hz-violet};
+  --hz-y: #{$hz-green};
+  --hz-lim: #{$hz-red};
+  --hz-teal: #{$hz-teal};
+}
+
+body, .reveal-viewport { background: $hz-paper !important; }
+.reveal { font-family: "Inter", "Helvetica Neue", Arial, sans-serif; color: $hz-ink; }
+.reveal p, .reveal li { color: $hz-ink; }
+.reveal .muted, .reveal .muted p { color: $hz-muted !important; }
+
+// ---------------------------------------------------------------------
+// Títulos: Space Grotesk, à esquerda, traço âmbar embaixo
+// ---------------------------------------------------------------------
+.reveal .slide h2 {
+  font-family: "Space Grotesk", "Inter", sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: $hz-teal;
+  text-align: left;
+  margin: 34px 0 34px;
+  position: relative;
+}
+.reveal .slide h2::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -12px;
+  width: 64px;
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, $hz-amber 0 60%, transparent 60% 70%, $hz-amber 70% 80%, transparent 80% 90%, $hz-amber 90%);
+}
+.reveal .slide h3 { font-family: "Space Grotesk", sans-serif; color: $hz-teal; }
+
+// kicker: "passado — agora — futuro" em miniatura antes do texto
+.reveal .slide .kicker {
+  position: absolute;
+  top: 30px;
+  left: 80px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-family: var(--hz-mono);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: $hz-green;
+}
+.reveal .slide .kicker::before {
+  content: "";
+  width: 46px;
+  height: 10px;
+  background:
+    radial-gradient(circle at 18px 5px, $hz-amber 4px, transparent 4.5px),
+    linear-gradient($hz-ink, $hz-ink) 0 4px / 16px 2px no-repeat,
+    repeating-linear-gradient(90deg, $hz-green 0 5px, transparent 5px 9px) 24px 4px / 22px 2px no-repeat;
+}
+.reveal .slide p:has(> .kicker:only-child) { margin: 0; height: 0; }
+
+// ---------------------------------------------------------------------
+// Cartões e grades
+// ---------------------------------------------------------------------
+.reveal .grade {
+  display: grid;
+  gap: 22px;
+  grid-template-columns: repeat(var(--cols, 3), 1fr);
+  align-items: stretch;
+}
+.reveal .card {
+  background: #FFFFFF;
+  border: 1px solid $hz-rule;
+  border-radius: 18px;
+  padding: 20px 24px;
+  font-size: 28px;
+  line-height: 1.4;
+  box-shadow: 0 8px 24px rgba(14, 77, 79, 0.06);
+}
+.reveal .card p { margin: 0.25em 0; }
+.reveal .card ul { margin: 0.2em 0 0; }
+.reveal .card .card-tit {
+  display: block;
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 700;
+  font-size: 32px;
+  color: $hz-teal;
+  margin-bottom: 6px;
+}
+.reveal .card .ico { display: block; font-size: 46px; line-height: 1.1; margin-bottom: 6px; }
+.reveal .card.ref { border-top: 6px solid $hz-amber; }
+.reveal .card.u { border-top: 6px solid $hz-violet; }
+.reveal .card.y { border-top: 6px solid $hz-green; }
+.reveal .card.lim { border-top: 6px solid $hz-red; }
+.reveal .card.neutro { border-top: 6px solid #B9B2A3; }
+.reveal .card.passo { position: relative; padding-top: 64px; }
+.reveal .card.passo::before {
+  content: attr(data-n);
+  position: absolute;
+  top: 16px;
+  left: 24px;
+  font-family: var(--hz-mono);
+  font-weight: 700;
+  font-size: 30px;
+  color: $hz-amber;
+}
+
+.reveal .alerta {
+  margin-top: 26px;
+  padding: 14px 26px;
+  border-left: 6px solid $hz-amber;
+  background: rgba($hz-amber, 0.10);
+  border-radius: 0 14px 14px 0;
+  font-size: 30px;
+}
+.reveal .alerta p { margin: 0; }
+.reveal .alerta.lim { border-left-color: $hz-red; background: rgba($hz-red, 0.07); }
+
+// frase-síntese em destaque (sem caixa)
+.reveal .sintese {
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 600;
+  font-size: 40px;
+  line-height: 1.25;
+  color: $hz-teal;
+  margin-top: 30px;
+}
+.reveal .sintese em { font-style: normal; color: $hz-amber; }
+
+// ---------------------------------------------------------------------
+// Número grande
+// ---------------------------------------------------------------------
+.reveal .bignum { display: flex; align-items: baseline; justify-content: center; gap: 46px; margin: 60px 0 6px; }
+.reveal .bignum p { display: contents; }
+.reveal .bignum .n {
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 700;
+  font-size: 200px;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.reveal .bignum .sep { font-size: 90px; color: $hz-muted; font-family: "Space Grotesk", sans-serif; }
+.reveal .bignum .u { color: $hz-violet; }
+.reveal .bignum .y { color: $hz-green; }
+.reveal .bignum .ref { color: $hz-amber; }
+.reveal .bignum .lim { color: $hz-red; }
+.reveal .bignum .fraco { color: #C9C2B4; }
+.reveal .bignum-leg p { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; text-align: center; font-size: 28px; margin: 6px 0 34px; color: $hz-muted; }
+.reveal .centro { display: block; text-align: center; }
+
+// ---------------------------------------------------------------------
+// Pergunta provocativa: fundo petróleo profundo, texto grande
+//   ## Título {.pergunta background-color="#0C3436"}
+// ---------------------------------------------------------------------
+.reveal .slides section.pergunta {
+  display: flex !important;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 160px 40px;
+  background-color: $hz-deep !important;
+  background-image: linear-gradient(180deg, transparent 0 72%, rgba(224, 138, 30, 0.10) 72.1%, transparent 100%);
+}
+.reveal .slides section.pergunta h2 { display: none; }
+.reveal .slides section.pergunta .kicker { position: static; color: #7FD6CC; margin-bottom: 26px; }
+.reveal .slides section.pergunta .q {
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 700;
+  font-size: 84px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: #F6F1E7;
+}
+.reveal .slides section.pergunta .q p { color: #F6F1E7; margin: 0; }
+.reveal .slides section.pergunta .q em { font-style: normal; color: #F4B860; }
+.reveal .slides section.pergunta .q-sub { font-size: 32px; color: #A9C9C6; margin-top: 30px; }
+.reveal .slides section.pergunta .q-sub p { color: #A9C9C6; }
+
+// ---------------------------------------------------------------------
+// Divisores de seção: o horizonte (passado sólido | agora | futuro tracejado)
+// ---------------------------------------------------------------------
+.reveal .slides section.title-slide.level1 {
+  background:
+    linear-gradient(90deg, $hz-ink 0 38%, transparent 38%) 0 66% / 100% 3px no-repeat,
+    repeating-linear-gradient(90deg, $hz-green 0 18px, transparent 18px 30px) 0 66% / 100% 3px no-repeat,
+    radial-gradient(circle at 38% 66%, $hz-amber 0 13px, transparent 14px),
+    $hz-paper !important;
+}
+.reveal .slides section.title-slide.level1 h1 {
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+  padding: 0 140px 0 140px;
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 700;
+  font-size: 92px;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  color: $hz-teal;
+}
+.reveal .slides section.title-slide.level1 h1::before,
+.reveal .slides section.title-slide.level1 h1::after { display: none; }
+.reveal .slides section.title-slide.level1 .nova-secnum {
+  text-align: left;
+  padding-left: 140px;
+  font-family: var(--hz-mono);
+  font-size: 22px;
+  color: $hz-amber;
+}
+.reveal .slides section.title-slide.level1 > ul { justify-content: flex-start; padding-left: 140px; margin-left: 0; margin-top: 150px; }
+.reveal .slides section.title-slide.level1 > ul li { color: $hz-muted !important; font-style: normal; font-family: "Inter", sans-serif; font-size: 28px; }
+.reveal .slides section.title-slide.level1 > ul li::before { color: $hz-green !important; background: $hz-green !important; }
+
+// capa
+.reveal #title-slide .title { font-family: "Space Grotesk", sans-serif !important; color: $hz-teal !important; letter-spacing: -0.02em; }
+
+// ---------------------------------------------------------------------
+// Animações (mpc-plus.js): moldura e botão "repetir"
+// ---------------------------------------------------------------------
+.reveal .anim-plus { position: relative; }
+.reveal .anim-plus canvas.nova-canvas { width: 100%; height: 100%; display: block; }
+.reveal .hz-replay {
+  position: absolute;
+  right: 0;
+  top: -54px;
+  z-index: 5;
+  font-family: var(--hz-mono);
+  font-size: 17px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: $hz-muted;
+  cursor: pointer;
+}
+.reveal .hz-replay:hover { color: $hz-amber; }
+
+// ilustração do motorista (SVG com fragments)
+.reveal svg.estrada { width: 100%; height: 520px; display: block; }
+.reveal svg.estrada text { font-family: "Inter", sans-serif; }

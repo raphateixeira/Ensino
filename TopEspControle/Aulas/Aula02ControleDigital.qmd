@@ -1,0 +1,1579 @@
+---
+title: "Controle Digital"
+subtitle: "Tópicos Especiais em Controle · Aula 2 · do contínuo ao microcontrolador"
+author: "Prof. Dr. Raphael Teixeira"
+institute: "Universidade Federal do Pará"
+format:
+  rtx-revealjs:
+    theme: [digital-tema.scss]
+csl: ../apa.csl
+link-citations: true
+resources:
+  - "anims/*"
+# Aula 2 (Módulo 2): controle digital em uma apresentação.
+# Tema local: digital-tema.scss ("Quadriculado"). Animações: anims/digital-plus.js,
+# com dados de scripts/digital_dados.py → anims/digital-dados.js (simulações e
+# todos os números citados nos slides, conferidos com assert).
+# Exemplo único da aula: G(s) = 2/((s+1)(s+2)), PID Kp = 4, Ki = 3, Kd = 0,8,
+# Tf = 0,05 (derivada na medida), Ts nominal = 0,1 s.
+# Notação: planta G, controlador C, malha fechada H.
+# Cor com função: a = contínuo (azul), b = discreto (laranja), c = Ts/A-D/D-A/ZOH
+# (violeta), d = controlador (verde), e = planta (petróleo), f = alarme (carmim).
+---
+
+## Ao final desta aula, você será capaz de {.no-crumb}
+
+[Aula 2 · Módulo 2]{.kicker}
+
+::: {.grade style="--cols: 3"}
+::: {.card .passo .fragment .fade-up data-n="1"}
+[Explicar]{.card-tit}
+o que muda quando o controlador é um programa: amostragem, A/D, D/A e ZOH
+:::
+::: {.card .passo .fragment .fade-up data-n="2"}
+[Escolher]{.card-tit}
+o período de amostragem $T_s$ e reconhecer o aliasing
+:::
+::: {.card .passo .fragment .fade-up data-n="3"}
+[Ler]{.card-tit}
+equações a diferenças, a transformada Z e o plano z
+:::
+::: {.card .passo .fragment .fade-up data-n="4"}
+[Discretizar]{.card-tit}
+a planta (ZOH) e o controlador (Euler, Tustin)
+:::
+::: {.card .passo .fragment .fade-up data-n="5"}
+[Implementar]{.card-tit}
+um PID digital com filtro, saturação e anti-windup
+:::
+::: {.card .passo .fragment .fade-up data-n="6"}
+[Prever]{.card-tit}
+o efeito de $T_s$, do atraso e da quantização na malha
+:::
+:::
+
+<script src="anims/nova-anim.js"></script>
+<script src="anims/digital-dados.js"></script>
+<script src="anims/digital-plus.js"></script>
+
+::: {.notes}
+Pré-requisitos: Controle I (função de transferência, resposta ao degrau, margem de fase, PID). Aula longa: pensada para dois encontros de 100 min; um corte natural é depois da seção "Do plano s ao plano z". Todos os números dos slides saem de scripts/digital_dados.py.
+:::
+
+# Por que digital
+
+- O computador na malha
+- Quatro tipos de sinal
+- O exemplo da aula
+
+## Seu PID roda num microcontrolador {.pergunta background-color="#0F1E3A"}
+
+[Por que digital]{.kicker}
+
+::: {.q}
+O microcontrolador olha a saída da planta.<br>*Ele vê o sinal o tempo todo?*
+:::
+
+::: {.q-sub}
+Pense no que acontece entre uma leitura do A/D e a seguinte.
+:::
+
+::: {.notes}
+Resposta: não. Ele lê a cada Ts, calcula, escreve, e fica "cego" até a próxima interrupção. Toda a aula sai daí: o que se perde entre as amostras (aliasing), o que o D/A faz entre elas (ZOH), e como descrever um sistema que só existe nos instantes kTs (transformada Z).
+:::
+
+## A malha de controle digital
+
+[Por que digital · diagrama]{.kicker}
+
+```{=html}
+<svg class="diag" viewBox="0 0 1440 470">
+  <defs>
+    <marker id="dg-sa" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto"><path d="M0,0 L16,8 L0,16 z" fill="#2563EB"/></marker>
+    <marker id="dg-sd" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto"><path d="M0,0 L16,8 L0,16 z" fill="#EA6A12"/></marker>
+  </defs>
+  <rect x="90" y="40" width="520" height="400" fill="#FFF6EF" stroke="#EA6A12" stroke-width="2.5" stroke-dasharray="12 8" rx="6"/>
+  <text x="110" y="76" font-size="24" font-weight="600" fill="#EA6A12">computador: tudo acontece em k = 0, 1, 2, …</text>
+  <text x="112" y="172" font-size="26" fill="#14213D" font-style="italic">r[k]</text>
+  <line x1="120" y1="190" x2="200" y2="190" stroke="#EA6A12" stroke-width="3" stroke-dasharray="3 7" marker-end="url(#dg-sd)"/>
+  <circle cx="222" cy="190" r="22" fill="#fff" stroke="#14213D" stroke-width="2.5"/>
+  <text x="222" y="199" font-size="28" text-anchor="middle" fill="#14213D">Σ</text>
+  <line x1="244" y1="190" x2="330" y2="190" stroke="#EA6A12" stroke-width="3" stroke-dasharray="3 7" marker-end="url(#dg-sd)"/>
+  <text x="262" y="174" font-size="24" fill="#EA6A12" font-style="italic">e[k]</text>
+  <rect x="330" y="140" width="210" height="100" fill="#fff" stroke="#2F9E44" stroke-width="3" rx="4"/>
+  <text x="435" y="185" font-size="30" text-anchor="middle" fill="#2F9E44" font-weight="700">C(z)</text>
+  <text x="435" y="220" font-size="20" text-anchor="middle" fill="#5C6779">o programa</text>
+  <line x1="540" y1="190" x2="660" y2="190" stroke="#EA6A12" stroke-width="3" stroke-dasharray="3 7" marker-end="url(#dg-sd)"/>
+  <text x="560" y="174" font-size="24" fill="#EA6A12" font-style="italic">u[k]</text>
+  <rect x="660" y="140" width="190" height="100" fill="#fff" stroke="#7048E8" stroke-width="3" rx="4"/>
+  <text x="755" y="182" font-size="26" text-anchor="middle" fill="#7048E8" font-weight="700">D/A + ZOH</text>
+  <text x="755" y="216" font-size="20" text-anchor="middle" fill="#5C6779">segura u por Ts</text>
+  <line x1="850" y1="190" x2="960" y2="190" stroke="#2563EB" stroke-width="3.5" marker-end="url(#dg-sa)"/>
+  <text x="872" y="174" font-size="24" fill="#2563EB" font-style="italic">u(t)</text>
+  <rect x="960" y="140" width="210" height="100" fill="#fff" stroke="#0B7285" stroke-width="3" rx="4"/>
+  <text x="1065" y="185" font-size="30" text-anchor="middle" fill="#0B7285" font-weight="700">G(s)</text>
+  <text x="1065" y="220" font-size="20" text-anchor="middle" fill="#5C6779">a planta (física)</text>
+  <line x1="1170" y1="190" x2="1360" y2="190" stroke="#2563EB" stroke-width="3.5" marker-end="url(#dg-sa)"/>
+  <text x="1300" y="174" font-size="24" fill="#2563EB" font-style="italic">y(t)</text>
+  <polyline points="1250,190 1250,360 850,360" fill="none" stroke="#2563EB" stroke-width="3.5" marker-end="url(#dg-sa)"/>
+  <rect x="660" y="315" width="190" height="90" fill="#fff" stroke="#7048E8" stroke-width="3" rx="4"/>
+  <text x="755" y="355" font-size="26" text-anchor="middle" fill="#7048E8" font-weight="700">A/D</text>
+  <text x="755" y="386" font-size="20" text-anchor="middle" fill="#5C6779">amostra a cada Ts</text>
+  <polyline points="660,360 222,360 222,218" fill="none" stroke="#EA6A12" stroke-width="3" stroke-dasharray="3 7" marker-end="url(#dg-sd)"/>
+  <text x="420" y="345" font-size="24" fill="#EA6A12" font-style="italic">y[k]</text>
+  <text x="238" y="250" font-size="26" fill="#14213D">−</text>
+  <g class="fragment">
+    <line x1="755" y1="240" x2="755" y2="315" stroke="#7048E8" stroke-width="2" stroke-dasharray="5 5"/>
+    <circle cx="755" cy="278" r="16" fill="#fff" stroke="#7048E8" stroke-width="2.5"/>
+    <line x1="755" y1="278" x2="755" y2="268" stroke="#7048E8" stroke-width="2.5"/><line x1="755" y1="278" x2="763" y2="282" stroke="#7048E8" stroke-width="2.5"/>
+    <text x="784" y="286" font-size="22" fill="#7048E8" class="mono">relógio Ts</text>
+  </g>
+  <g class="fragment">
+    <line x1="960" y1="440" x2="1010" y2="440" stroke="#2563EB" stroke-width="3.5"/><text x="1022" y="448" font-size="22" fill="#2563EB">tempo contínuo</text>
+    <line x1="1200" y1="440" x2="1250" y2="440" stroke="#EA6A12" stroke-width="3" stroke-dasharray="3 7"/><text x="1262" y="448" font-size="22" fill="#EA6A12">sequência</text>
+  </g>
+</svg>
+```
+
+::: {.notes}
+Percorra a malha com a turma: dentro da caixa laranja só existem sequências (y[k], e[k], u[k]); fora, sinais contínuos. As duas "portas" são violetas: A/D (amostrador) e D/A com segurador de ordem zero (ZOH). O mesmo relógio dispara as duas. Essa fronteira é onde moram os três efeitos da aula: aliasing (A/D), atraso (ZOH + cálculo) e quantização (A/D e D/A).
+:::
+
+## Quatro tipos de sinal
+
+[Por que digital · sinais]{.kicker}
+
+::: {.grade style="--cols: 4"}
+::: {.card .ct}
+[Analógico]{.card-tit}
+Tempo **contínuo**, amplitude **contínua**
+
+A tensão no sensor
+:::
+::: {.card .hw .fragment .fade-up}
+[Amostrado]{.card-tit}
+Tempo **discreto**, amplitude contínua
+
+O valor em $t = kT_s$, antes de converter
+:::
+::: {.card .dt .fragment .fade-up}
+[Quantizado]{.card-tit}
+Tempo contínuo, amplitude em **degraus**
+
+A saída do D/A
+:::
+::: {.card .neutro .fragment .fade-up}
+[Digital]{.card-tit}
+Tempo discreto **e** amplitude em degraus
+
+O número inteiro que o A/D entrega
+:::
+:::
+
+::: {.sintese .fragment}
+Amostrar perde o que acontece *entre* instantes; quantizar perde o que fica *entre* níveis.
+:::
+
+::: {.notes}
+Na maior parte da aula ignoramos a quantização (consideramos amplitude contínua) e tratamos só do tempo discreto; a quantização volta na seção de implementação.
+:::
+
+## Por que vale o trabalho
+
+[Por que digital · motivos]{.kicker}
+
+::: {.grade style="--cols: 3"}
+::: {.card .ctrl}
+[Flexível]{.card-tit}
+Mudar o controlador é mudar uma linha de código, não um resistor
+:::
+::: {.card .ctrl .fragment .fade-up}
+[Mais que controle]{.card-tit}
+Lógica, proteção, comunicação e registro de dados no mesmo chip
+:::
+::: {.card .ctrl .fragment .fade-up}
+[Algoritmos novos]{.card-tit}
+MPC, controle adaptativo e baseado em dados só existem em software
+:::
+:::
+
+::: {.alerta .al .fragment}
+O preço: **amostragem** (aliasing), **atraso** (ZOH e tempo de cálculo) e **quantização**. É disso que trata esta aula.
+:::
+
+::: {.notes}
+Exemplos do laboratório: inversores e conversores CC-CC no C2000 (ProjetosCCS, ConversoresPotencia), onde Ts é de dezenas de microssegundos e os três efeitos aparecem de verdade.
+:::
+
+## O exemplo que atravessa a aula
+
+[Por que digital · exemplo]{.kicker}
+
+::: {.grade style="--cols: 3"}
+::: {.card .pl}
+[Planta]{.card-tit}
+$$G(s) = \frac{2}{(s+1)(s+2)}$$
+Ganho DC 1; polos em $-1$ e $-2$
+:::
+::: {.card .ctrl .fragment .fade-up}
+[PID contínuo]{.card-tit}
+$K_p = 4$, $K_i = 3$, $K_d = 0{,}8$
+
+filtro na derivada $T_f = 0{,}05$ s
+:::
+::: {.card .ct .fragment .fade-up}
+[Resposta contínua]{.card-tit}
+Sobressinal 11,3 %
+
+Subida 0,68 s; margem de fase ≈ 71°
+:::
+:::
+
+::: {.sintese .fragment}
+Pergunta da aula: *o que acontece com este PID quando ele vira um programa?*
+:::
+
+::: {.notes}
+Projeto contínuo feito como em Controle I. A margem de fase (70,7°, em ωc = 2,5 rad/s) vai ser importante: é ela que o atraso da amostragem vai consumir.
+:::
+
+# Amostragem
+
+- O que o computador vê
+- Aliasing
+- Como escolher Ts
+
+## O que o computador vê
+
+[Amostragem · animação]{.kicker}
+
+::: {.anim-plus style="height: 690px"}
+<canvas class="nova-canvas" data-nova-anim="amostragem" data-loop="false"></canvas>
+:::
+
+::: {.notes}
+Quatro etapas: o sinal contínuo; os instantes de amostragem (relógio do A/D, numerados por k); as amostras (só isso entra no programa); e a escada que o D/A devolve para a planta. A frase final é a ideia central da seção.
+:::
+
+## Amostrar: uma sequência de números
+
+[Amostragem · notação]{.kicker}
+
+::: {.eqx}
+$$
+\eq{b}{y[k]} = \eq{a}{y}(k\,\eq{c}{T_s}), \quad k = 0, 1, 2, \dots \qquad \eq{c}{f_s} = \frac{1}{\eq{c}{T_s}}, \quad \eq{c}{\omega_s} = \frac{2\pi}{\eq{c}{T_s}}
+$$
+
+::: {.eqx-defs}
+- [$y[k]$]{.t-b} a sequência: o índice é inteiro, a unidade de tempo sumiu
+- [$y(t)$]{.t-a} o sinal físico, em tempo contínuo
+- [$T_s$, $f_s$, $\omega_s$]{.t-c} período, frequência (Hz) e frequência angular (rad/s) de amostragem
+:::
+:::
+
+::: {.alerta .fragment}
+Colchetes $[k]$ para sequências, parênteses $(t)$ para sinais contínuos: a notação avisa em que lado do A/D você está.
+:::
+
+## Uma roda pode girar para trás? {.pergunta background-color="#0F1E3A"}
+
+[Amostragem · aliasing]{.kicker}
+
+::: {.q}
+Num vídeo, a roda do carro parece girar devagar,<br>*às vezes ao contrário.* Por quê?
+:::
+
+::: {.q-sub}
+O vídeo é uma sequência de amostras: 30 quadros por segundo.
+:::
+
+::: {.notes}
+Efeito estroboscópico ("roda de carroça"): se a roda dá quase uma volta inteira entre dois quadros, parece ter andado um pouco para trás. As amostras são as mesmas de uma rotação lenta. É exatamente o aliasing.
+:::
+
+## Frequências que se disfarçam
+
+[Amostragem · animação]{.kicker}
+
+::: {.anim-plus style="height: 690px"}
+<canvas class="nova-canvas" data-nova-anim="aliasing" data-loop="false"></canvas>
+:::
+
+::: {.notes}
+fs = 10 Hz fixo; a frequência do sinal sobe de 0,5 a 19,5 Hz. Até 5 Hz (fs/2) as amostras representam o sinal. Acima, as mesmas amostras são as de uma senoide mais lenta (tracejado carmim): a frequência "dobra" em torno de fs/2. Em 10 Hz o sinal parece parado (amostra sempre o mesmo ponto); perto de 10 Hz parece lento. Repare no eixo de frequências embaixo.
+:::
+
+## O teorema da amostragem
+
+[Amostragem · Nyquist–Shannon]{.kicker}
+
+::: {.eqx}
+$$
+\eq{c}{f_s} > 2\,\eq{a}{f_{\max}} \qquad\Longleftrightarrow\qquad \eq{a}{f_{\max}} < \underbrace{\frac{\eq{c}{f_s}}{2}}_{\text{frequência de Nyquist}}
+$$
+:::
+
+::: {.grade style="--cols: 2"}
+::: {.card .ctrl .fragment .fade-up}
+[Abaixo de $f_s/2$]{.card-tit}
+As amostras determinam o sinal: nenhuma informação se perde
+:::
+::: {.card .al .fragment .fade-up}
+[Acima de $f_s/2$]{.card-tit}
+A componente aparece em $|f - m f_s|$: um sinal falso, **indistinguível** do verdadeiro depois de amostrado
+:::
+:::
+
+::: {.sintese .fragment}
+Depois do A/D não há conserto: o aliasing se evita *antes* de amostrar.
+:::
+
+::: {.notes}
+O teorema garante reconstrução perfeita com um filtro ideal; em controle, nunca reconstruímos (o ZOH não é o filtro ideal), então o critério de Nyquist é necessário, mas está muito longe de suficiente. A escolha de Ts é bem mais conservadora (próximos slides).
+:::
+
+## Teste você mesmo
+
+[Amostragem · ao vivo]{.kicker}
+
+::: {.anim-live style="height: 680px"}
+<canvas class="nova-canvas" data-nova-anim="aliasing" data-mode="manual" data-f="3" data-controls="f"></canvas>
+:::
+
+::: {.notes}
+Roteiro: 3 Hz (fiel), 5 Hz (no limite: dependendo da fase, as amostras podem até ser todas zero), 7 Hz (parece 3 Hz), 10 Hz (parece parado), 12 Hz (parece 2 Hz). Pergunte antes de mover o slider.
+:::
+
+## Na prática: o filtro anti-aliasing
+
+[Amostragem · hardware]{.kicker}
+
+::: {.grade style="--cols: 3"}
+::: {.card .hw}
+[Onde]{.card-tit}
+Um filtro passa-baixas **analógico** (um RC já ajuda) antes do A/D
+:::
+::: {.card .hw .fragment .fade-up}
+[Para quê]{.card-tit}
+Cortar ruído e harmônicas acima de $f_s/2$: ruído de chaveamento, rede 60 Hz, vibrações
+:::
+::: {.card .al .fragment .fade-up}
+[O custo]{.card-tit}
+Todo filtro atrasa: a fase dele também sai da margem de fase da malha
+:::
+:::
+
+::: {.alerta .fragment}
+Por isso se amostra bem mais rápido do que a dinâmica exige: o filtro pode cortar alto, longe da banda da malha, e quase não atrasa.
+:::
+
+::: {.notes}
+Alternativa comum em eletrônica de potência: sobreamostrar (oversampling) e fazer média de várias leituras no próprio A/D, que funciona como filtro digital antes do controlador.
+:::
+
+## Como escolher Ts
+
+[Amostragem · regra prática]{.kicker}
+
+::: {.grade style="--cols: 3"}
+::: {.card .passo data-n="1"}
+[Pela resposta]{.card-tit}
+5 a 10 amostras no **tempo de subida** da malha fechada
+:::
+::: {.card .passo .fragment .fade-up data-n="2"}
+[Pela frequência]{.card-tit}
+$\omega_c\,T_s$ entre 0,15 e 0,5 (cruzamento de ganho $\omega_c$) [@astrom1997]
+:::
+::: {.card .passo .fragment .fade-up data-n="3"}
+[No exemplo]{.card-tit}
+$t_r = 0{,}68$ s → $T_s$ entre 0,07 e 0,14 s; $\omega_c = 2{,}5$ rad/s → $\omega_c T_s = 0{,}25$
+:::
+:::
+
+::: {.sintese .fragment}
+As duas regras concordam: *$T_s = 0{,}1$ s* para o nosso PID.
+:::
+
+::: {.notes}
+A mesma regra (5 a 10 amostras no tempo de subida) aparece na Aula 4 (MPC). Limite superior: aliasing e atraso. Limite inferior (Ts pequeno demais): tempo de processamento, polos amontoados perto de z = 1, coeficientes sensíveis a arredondamento e derivada ruidosa. Fica para a seção de implementação.
+:::
+
+## Amostras na subida
+
+[Amostragem · número]{.kicker}
+
+::: {.bignum}
+[0,68 s]{.n .ct} [/]{.sep} [0,1 s]{.n .hw}
+:::
+
+::: {.bignum-leg}
+[tempo de subida do PID contínuo]{} [período de amostragem]{}
+:::
+
+::: {.sintese .centro .fragment}
+≈ *7 amostras* durante a subida: o computador vê a resposta "em detalhe".
+:::
+
+## Pergunta
+
+::: {.quiz answer="b"}
+Um sensor amostrado a 100 Hz capta uma vibração mecânica de 90 Hz. Que frequência aparece nos dados?
+
+- 90 Hz
+- 10 Hz
+- 50 Hz
+- 190 Hz
+:::
+
+::: {.notes}
+fs/2 = 50 Hz; 90 Hz está acima: aparece em |90 − 100| = 10 Hz. Pior: 10 Hz pode estar dentro da banda da malha, e o controlador vai "corrigir" uma oscilação que não existe na frequência em que ele a vê.
+:::
+
+# O segurador de ordem zero
+
+- O D/A segura
+- Meio período de atraso
+
+## Entre as amostras, o D/A segura
+
+[ZOH · definição]{.kicker}
+
+::: {.eqx}
+$$
+\eq{a}{u(t)} = \eq{b}{u[k]}, \qquad k\,\eq{c}{T_s} \le t < (k+1)\,\eq{c}{T_s}
+$$
+
+::: {.eqx-defs}
+- [$u[k]$]{.t-b} o número que o programa calculou
+- [$u(t)$]{.t-a} o sinal que chega à planta: uma escada
+:::
+:::
+
+- "Ordem zero": entre amostras, um polinômio de grau zero (constante)
+- É o que um D/A ou um PWM com razão cíclica atualizada a cada $T_s$ fazem naturalmente
+- A planta é contínua: ela **sente** a escada inteira, não só os degraus
+
+## A escada é um sinal atrasado
+
+[ZOH · animação]{.kicker}
+
+::: {.anim-plus style="height: 690px"}
+<canvas class="nova-canvas" data-nova-anim="zoh" data-loop="false"></canvas>
+:::
+
+::: {.notes}
+A escada (violeta) passa, em média, pelo meio de cada degrau: fica quase sobre a curva atrasada de Ts/2 (tracejado). Um atraso puro de Ts/2 tem fase −ω·Ts/2. No cruzamento de ganho do nosso PID (2,5 rad/s): 7° para Ts = 0,1 s, 21° para 0,3 s, 57° para 0,8 s, perto dos 71° de margem. É a explicação da instabilidade que veremos.
+:::
+
+## O ZOH como função de transferência
+
+[ZOH · modelo]{.kicker}
+
+::: {.eqx}
+$$
+\eq{c}{G_{\mathrm{ZOH}}(s)} = \frac{1 - e^{-s\,\eq{c}{T_s}}}{s} \;\approx\; \eq{c}{T_s}\, e^{-s\,\eq{c}{T_s}/2} \quad \text{(baixas frequências)}
+$$
+:::
+
+::: {.grade style="--cols: 2"}
+::: {.card .hw .fragment .fade-up}
+[Leitura]{.card-tit}
+Um degrau agora ($1/s$) menos o mesmo degrau $T_s$ depois ($e^{-sT_s}/s$): um pulso retangular
+:::
+::: {.card .al .fragment .fade-up}
+[Consequência]{.card-tit}
+Atraso de $T_s/2$: fase $-\omega T_s/2$, que sai da margem de fase
+:::
+:::
+
+::: {.sintese .fragment}
+Todo controlador digital ganha *um atraso de brinde*: $T_s/2$ do ZOH, mais o tempo de cálculo.
+:::
+
+::: {.notes}
+O fator Ts some porque a amostragem (o "amostrador ideal" do modelo) contribui com 1/Ts. Dedução na lista. Regra de bolso de projeto por emulação: projete o contínuo já com um atraso de Ts/2 (aproximação de Padé) e confira a margem.
+:::
+
+# Equações a diferenças e transformada Z
+
+- O que o programa executa
+- z⁻¹ é um atraso
+- Função de transferência em z
+
+## O que o programa executa
+
+[Transformada Z · recursão]{.kicker}
+
+Um filtro de 1ª ordem, na forma em que ele roda no microcontrolador:
+
+::: {.eqx .deriv style="--deriv-lhs: 120px; --deriv-rhs: 900px;"}
+::: {.step}
+[$\eq{b}{y[k]}$]{.lhs} [$= 0{,}8\,\eq{b}{y[k-1]} + 0{,}2\,\eq{b}{u[k-1]}$]{.rhs} [a regra]{.why}
+:::
+::: {.step .fragment}
+[$\eq{b}{y[1]}$]{.lhs} [$= 0{,}8 \cdot 0 + 0{,}2 \cdot 1 = 0{,}2$]{.rhs} [$u = 1$, $y[0] = 0$]{.why}
+:::
+::: {.step .fragment}
+[$\eq{b}{y[2]}$]{.lhs} [$= 0{,}8 \cdot 0{,}2 + 0{,}2 = 0{,}36$]{.rhs} [usa o anterior]{.why}
+:::
+::: {.step .fragment}
+[$\eq{b}{y[3]}$]{.lhs} [$= 0{,}8 \cdot 0{,}36 + 0{,}2 = 0{,}488$]{.rhs} [e assim por diante]{.why}
+:::
+:::
+
+::: {.alerta .fragment}
+Uma **equação a diferenças** é um algoritmo: o valor novo sai dos valores guardados. É o equivalente discreto da equação diferencial.
+:::
+
+## A equação a diferenças é código
+
+[Transformada Z · recursão]{.kicker}
+
+```{.python filename="filtro.py"}
+y_ant, u_ant = 0.0, 0.0
+for k in range(10):
+    y = 0.8 * y_ant + 0.2 * u_ant     # y[k] = 0,8 y[k-1] + 0,2 u[k-1]
+    print(k, round(y, 3))
+    u = 1.0                           # entrada: degrau
+    y_ant, u_ant = y, u               # guarda para a próxima amostra
+```
+
+::: {.grade style="--cols: 2"}
+::: {.card .dt .fragment .fade-up}
+[Memória]{.card-tit}
+"$k-1$" vira uma variável guardada: o estado do filtro
+:::
+::: {.card .dt .fragment .fade-up}
+[Simulação ≡ execução]{.card-tit}
+Simular e rodar são a mesma coisa: não há integração numérica
+:::
+:::
+
+## Como ver o comportamento sem simular? {.pergunta background-color="#0F1E3A"}
+
+[Transformada Z]{.kicker}
+
+::: {.q}
+Para a equação diferencial, a Laplace dá polos, ganho e estabilidade.<br>*E para a equação a diferenças?*
+:::
+
+::: {.q-sub}
+A ferramenta equivalente é a transformada Z.
+:::
+
+## A transformada Z
+
+[Transformada Z · definição]{.kicker}
+
+::: {.eqx}
+$$
+\eq{b}{Y(z)} = \sum_{k=0}^{\infty} \eq{b}{y[k]}\, z^{-k} = y[0] + y[1]\,z^{-1} + y[2]\,z^{-2} + \cdots
+$$
+
+::: {.eqx-defs}
+- [$y[k]$]{.t-b} a sequência; cada amostra vira o coeficiente de uma potência de $z^{-1}$
+- [$z^{-k}$]{.t-c} "marca de posição": $z^{-k}$ indica a amostra $k$ (ocorre em $t = kT_s$)
+:::
+:::
+
+::: {.sintese .fragment}
+Não é preciso decorar a série: o que importa é a regra *"$z^{-1}$ = uma amostra de atraso"*.
+:::
+
+::: {.notes}
+Analogia com a Laplace: lá, derivar vira multiplicar por s; aqui, atrasar uma amostra vira multiplicar por z^-1. As contas com a série (somas geométricas) ficam para a lista.
+:::
+
+## A regra que resolve quase tudo
+
+[Transformada Z · atraso]{.kicker}
+
+::: {.bignum}
+[z⁻¹]{.n .dt} [=]{.sep} [Ts]{.n .hw}
+:::
+
+::: {.bignum-leg}
+[multiplicar por z⁻¹…]{} […é atrasar uma amostra]{}
+:::
+
+::: {.eqx .centro}
+$$
+\eq{b}{y[k-1]} \;\longleftrightarrow\; z^{-1}\,\eq{b}{Y(z)}
+$$
+:::
+
+::: {.notes}
+No diagrama de blocos digital, z^-1 é literalmente uma posição de memória: a variável y_ant do código.
+:::
+
+## Quatro pares para ter à mão
+
+[Transformada Z · pares]{.kicker}
+
+::: {.grade style="--cols: 4"}
+::: {.card .par}
+[impulso]{.card-tit}
+$\delta[k] \;\leftrightarrow\; 1$
+:::
+::: {.card .par .fragment .fade-up}
+[degrau]{.card-tit}
+$1 \;\leftrightarrow\; \dfrac{z}{z-1}$
+:::
+::: {.card .par .fragment .fade-up}
+[exponencial]{.card-tit}
+$a^k \;\leftrightarrow\; \dfrac{z}{z-a}$
+:::
+::: {.card .par .fragment .fade-up}
+[atraso]{.card-tit}
+$y[k-1] \;\leftrightarrow\; z^{-1}Y(z)$
+:::
+:::
+
+::: {.alerta .fragment}
+O par da exponencial é o mais importante: um **polo em $z = a$** gera a sequência $a^k$. Se $|a| < 1$, ela morre; se $|a| > 1$, explode.
+:::
+
+::: {.notes}
+Compare com a Laplace: polo em s = −p gera e^{−pt}. Se amostrarmos e^{−pt} em t = kTs, obtemos (e^{−pTs})^k: polo em z = e^{−pTs}. Essa é a ponte da próxima seção.
+:::
+
+## Da equação à função de transferência
+
+[Transformada Z · G(z)]{.kicker}
+
+::: {.eqx .deriv style="--deriv-lhs: 200px; --deriv-rhs: 760px;"}
+::: {.step}
+[$y[k]$]{.lhs} [$= 0{,}8\,y[k-1] + 0{,}2\,u[k-1]$]{.rhs} [equação]{.why}
+:::
+::: {.step .fragment}
+[$Y(z)$]{.lhs} [$= 0{,}8\,z^{-1}Y(z) + 0{,}2\,z^{-1}U(z)$]{.rhs} [atraso → $z^{-1}$]{.why}
+:::
+::: {.step .fragment}
+[$\eq{b}{G(z)} = \dfrac{Y(z)}{U(z)}$]{.lhs} [$= \dfrac{0{,}2\,z^{-1}}{1 - 0{,}8\,z^{-1}} = \dfrac{0{,}2}{z - 0{,}8}$]{.rhs} [isola]{.why}
+:::
+:::
+
+::: {.grade style="--cols: 2"}
+::: {.card .dt .fragment .fade-up}
+[Polo]{.card-tit}
+$z = 0{,}8$: a resposta tem $0{,}8^k$ (decai)
+:::
+::: {.card .dt .fragment .fade-up}
+[Ganho DC]{.card-tit}
+$G(1) = 0{,}2/(1-0{,}8) = 1$: em regime, $y \to 1$
+:::
+:::
+
+## O ganho em regime
+
+[Transformada Z · valor final]{.kicker}
+
+::: {.eqx}
+$$
+\lim_{k\to\infty} \eq{b}{y[k]} = \lim_{z\to 1}\,(z-1)\,\eq{b}{Y(z)} \qquad\Longrightarrow\qquad y[\infty] = \eq{b}{G(1)}
+$$
+:::
+
+[Para entrada em degrau unitário, a saída em regime é $G(1)$: o ganho DC.]{.muted}
+
+::: {.grade style="--cols: 2"}
+::: {.card .ct .fragment .fade-up}
+[Contínuo]{.card-tit}
+Ganho DC = $G(s)$ em $s = 0$
+:::
+::: {.card .dt .fragment .fade-up}
+[Discreto]{.card-tit}
+Ganho DC = $G(z)$ em $z = 1$
+:::
+:::
+
+::: {.sintese .fragment}
+$s = 0$ e $z = 1$ são o mesmo ponto: frequência zero. A ponte entre os dois mundos é o tema da próxima seção.
+:::
+
+::: {.notes}
+Vale se o sistema for estável (polos de (z−1)Y(z) dentro do círculo). Mesma ressalva do teorema do valor final contínuo.
+:::
+
+# Do plano s ao plano z
+
+- z = e^(sTs)
+- Estabilidade: o círculo unitário
+- Lendo polos em z
+
+## A ponte entre os dois planos
+
+[Plano z · mapeamento]{.kicker}
+
+::: {.eqx}
+$$
+\eq{b}{z} = e^{\,\eq{a}{s}\,\eq{c}{T_s}}
+$$
+
+::: {.eqx-defs}
+- [$s$]{.t-a} polo do sistema contínuo
+- [$z$]{.t-b} polo da versão amostrada: o modo $e^{st}$ visto em $t = kT_s$ é $(e^{sT_s})^k$
+- [$T_s$]{.t-c} quanto maior, mais "longe" o mapeamento leva o polo
+:::
+:::
+
+::: {.alerta .fragment}
+No exemplo, com $T_s = 0{,}1$ s: polos $-1$ e $-2$ viram $e^{-0{,}1} = 0{,}905$ e $e^{-0{,}2} = 0{,}819$.
+:::
+
+## Para onde vai cada região
+
+[Plano z · animação]{.kicker}
+
+::: {.anim-plus style="height: 700px"}
+<canvas class="nova-canvas" data-nova-anim="mapa-sz" data-loop="false"></canvas>
+:::
+
+::: {.notes}
+Ts = 1 s na figura. (1) O eixo real negativo vira o segmento (0, 1); s = 0 vira z = 1; polos rápidos (muito à esquerda) vão para perto de z = 0. (2) O eixo imaginário vira o círculo unitário; ω = ωs/2 cai em z = −1. (3) Retas verticais (σ constante) viram círculos de raio e^{σTs}. (4) Acima de ωs/2 o mapa dá a volta e cai sobre pontos já ocupados: é o aliasing visto no plano z. Por isso todos os polos "úteis" ficam na faixa |ω| < ωs/2.
+:::
+
+## Estabilidade: o círculo unitário
+
+[Plano z · estabilidade]{.kicker}
+
+::: {.grade style="--cols: 3"}
+::: {.card .ctrl}
+[$|z| < 1$]{.card-tit}
+Dentro do círculo: $|z|^k \to 0$, **estável**
+
+(semiplano esquerdo em $s$)
+:::
+::: {.card .neutro .fragment .fade-up}
+[$|z| = 1$]{.card-tit}
+Sobre o círculo: não decai nem cresce, **marginal**
+
+(eixo $j\omega$; $z = 1$ é o integrador)
+:::
+::: {.card .al .fragment .fade-up}
+[$|z| > 1$]{.card-tit}
+Fora do círculo: $|z|^k \to \infty$, **instável**
+
+(semiplano direito)
+:::
+:::
+
+::: {.sintese .fragment}
+Em $s$ a fronteira é uma reta; em $z$ é *o círculo de raio 1*.
+:::
+
+## Onde está o polo, como responde
+
+[Plano z · animação]{.kicker}
+
+::: {.anim-plus style="height: 690px"}
+<canvas class="nova-canvas" data-nova-anim="polos-z" data-loop="false"></canvas>
+:::
+
+::: {.notes}
+Sete casos, cada um com a resposta natural z^k. Destaques: z = 1 não decai (integrador); z negativo troca de sinal a cada amostra, um modo que não existe no contínuo (aparece quando Ts é grande ou com controladores deadbeat; o nome em inglês é "ringing"); o ângulo define quantas amostras por ciclo de oscilação (45° → 8 amostras).
+:::
+
+## Lendo o plano z
+
+[Plano z · leitura]{.kicker}
+
+::: {.grade style="--cols: 3"}
+::: {.card .dt}
+[Raio $|z|$]{.card-tit}
+Velocidade: constante de tempo $\tau \approx -T_s / \ln|z|$
+
+Perto de 1 = lento
+:::
+::: {.card .dt .fragment .fade-up}
+[Ângulo $\theta$]{.card-tit}
+Oscilação: $2\pi/\theta$ amostras por ciclo
+
+$\theta = \pi$ ($z$ negativo): a mais rápida possível
+:::
+::: {.card .al .fragment .fade-up}
+[Perto de $z = 1$]{.card-tit}
+Com $T_s$ muito pequeno **todos** os polos se amontoam ali: os coeficientes ficam sensíveis a arredondamento
+:::
+:::
+
+::: {.notes}
+Fórmulas vêm direto de z = e^{sTs}: |z| = e^{σTs} e θ = ωTs. O terceiro cartão é a razão prática para não exagerar na taxa de amostragem.
+:::
+
+## Pergunta
+
+::: {.quiz answer="b"}
+Um polo discreto está em $z = 0{,}99$, com $T_s = 1$ ms. Como é a resposta associada?
+
+- Muito rápida: dura cerca de 1 ms
+- Decai com constante de tempo de cerca de 0,1 s
+- Instável, porque está perto de 1
+- Oscila a cada amostra
+:::
+
+::: {.notes}
+τ ≈ −Ts/ln(0,99) = 0,001/0,01005 ≈ 0,0995 s. "Perto de 1" significa lento, não instável; com Ts pequeno, até dinâmicas razoavelmente rápidas ficam perto de 1.
+:::
+
+# Discretizar a planta
+
+- O que o computador enxerga
+- ZOH exato
+- Zeros de amostragem
+
+## Que planta o programa enxerga? {.pergunta background-color="#0F1E3A"}
+
+[Discretizar a planta]{.kicker}
+
+::: {.q}
+O programa escreve $u[k]$ e lê $y[k]$.<br>*Que sistema existe entre esses dois números?*
+:::
+
+::: {.q-sub}
+Entre eles há um D/A, a planta física e um A/D.
+:::
+
+## D/A + planta + A/D = G(z)
+
+[Discretizar a planta · ZOH]{.kicker}
+
+::: {.eqx}
+$$
+\eq{b}{G(z)} = \left(1 - z^{-1}\right)\, \mathcal{Z}\!\left\{ \frac{\eq{e}{G(s)}}{s} \right\}
+$$
+:::
+
+::: {.grade style="--cols: 2"}
+::: {.card .hw .fragment .fade-up}
+[Leitura]{.card-tit}
+A escada do ZOH é uma soma de degraus: a resposta da planta a um degrau ($G(s)/s$), amostrada, menos a mesma atrasada de uma amostra
+:::
+::: {.card .ctrl .fragment .fade-up}
+[Exato]{.card-tit}
+Não é aproximação: se a entrada é uma escada, $G(z)$ dá **exatamente** as amostras da saída
+:::
+:::
+
+::: {.sintese .fragment}
+Por isso se chama *discretização ZOH*: ela supõe o que o D/A realmente faz.
+:::
+
+::: {.notes}
+Na prática ninguém faz a conta à mão: c2d(G, Ts, 'zoh') no MATLAB, scipy.signal.cont2discrete(..., method='zoh') no Python. A dedução por frações parciais fica para a lista (o exemplo de 1ª ordem a seguir é o caso mais simples).
+:::
+
+## O caso de 1ª ordem
+
+[Discretizar a planta · exemplo]{.kicker}
+
+::: {.eqx}
+$$
+\eq{e}{G(s)} = \frac{a}{s + a} \quad\Longrightarrow\quad \eq{b}{G(z)} = \frac{1 - e^{-a\eq{c}{T_s}}}{z - e^{-a\eq{c}{T_s}}}
+$$
+:::
+
+::: {.grade style="--cols: 3"}
+::: {.card .dt .fragment .fade-up}
+[Polo]{.card-tit}
+$z = e^{-aT_s}$: o mapeamento $z = e^{sT_s}$ de novo
+:::
+::: {.card .dt .fragment .fade-up}
+[Com $a = 2$, $T_s = 0{,}1$]{.card-tit}
+$G(z) = \dfrac{0{,}1813}{z - 0{,}8187}$
+:::
+::: {.card .dt .fragment .fade-up}
+[Ganho DC]{.card-tit}
+$G(1) = 0{,}1813/0{,}1813 = 1$: preservado
+:::
+:::
+
+::: {.notes}
+Conferido em scripts/digital_dados.py contra cont2discrete.
+:::
+
+## A planta do exemplo, discretizada
+
+[Discretizar a planta · exemplo da aula]{.kicker}
+
+::: {.eqx}
+$$
+\eq{b}{G(z)} = \frac{0{,}00906\,z + 0{,}00819}{z^2 - 1{,}7236\,z + 0{,}7408} \qquad (T_s = 0{,}1\ \text{s})
+$$
+:::
+
+::: {.grade style="--cols: 3"}
+::: {.card .dt .fragment .fade-up}
+[Polos]{.card-tit}
+$0{,}905$ e $0{,}819$: exatamente $e^{-T_s}$ e $e^{-2T_s}$
+:::
+::: {.card .dt .fragment .fade-up}
+[Ganho DC]{.card-tit}
+$G(1) = 1$, como $G(0)$
+:::
+::: {.card .al .fragment .fade-up}
+[Um zero novo]{.card-tit}
+Em $z = -0{,}905$. Mas $G(s)$ não tinha zeros!
+:::
+:::
+
+## Zeros de amostragem
+
+[Discretizar a planta · zeros]{.kicker}
+
+::: {.grade style="--cols: 3"}
+::: {.card .dt}
+[De onde vêm]{.card-tit}
+Da combinação ZOH + amostragem; a quantidade depende do **grau relativo** de $G(s)$
+:::
+::: {.card .dt .fragment .fade-up}
+[Grau relativo 2]{.card-tit}
+Um zero que tende a $z = -1$ quando $T_s \to 0$ (no exemplo, $-0{,}905$)
+:::
+::: {.card .al .fragment .fade-up}
+[Grau relativo ≥ 3]{.card-tit}
+Com $T_s$ pequeno, um zero sai do círculo unitário: **fase não mínima** em $z$
+:::
+:::
+
+::: {.alerta .al .fragment}
+Controladores que cancelam zeros da planta (deadbeat, inversão de modelo) não podem cancelar um zero fora do círculo: o cancelamento vira um polo instável no controlador.
+:::
+
+::: {.notes}
+Resultado clássico de Åström, Hagander e Sternby (1984); ver Åström e Wittenmark, cap. 2. Para emulação de PID isso pouco importa; importa para projeto direto em z e para controle preditivo com modelos de ordem alta.
+:::
+
+# Discretizar o controlador
+
+- Emulação × projeto direto
+- Euler e Tustin
+- O que pode dar errado
+
+## Dois caminhos
+
+[Discretizar o controlador · estratégia]{.kicker}
+
+::: {.grade style="--cols: 2"}
+::: {.card .ct}
+[Emulação]{.card-tit}
+
+- Projeta $C(s)$ como em Controle I
+- Converte $C(s) \to C(z)$
+- Simples e intuitivo; bom quando $T_s$ é pequeno frente à dinâmica
+:::
+::: {.card .dt .fragment .fade-up}
+[Projeto direto em z]{.card-tit}
+
+- Discretiza a planta: $G(z)$
+- Projeta $C(z)$ no plano z
+- Vale para qualquer $T_s$; leva o ZOH em conta exatamente
+:::
+:::
+
+::: {.sintese .fragment}
+Nesta aula: *emulação*. O projeto direto volta no Módulo 3, em espaço de estados.
+:::
+
+## Três jeitos de aproximar uma derivada
+
+[Discretizar o controlador · aproximações]{.kicker}
+
+::: {.grade style="--cols: 3"}
+::: {.card .al}
+[Euler para frente]{.card-tit}
+$\dot x \approx \dfrac{x[k+1] - x[k]}{T_s}$
+
+$s \;\leftarrow\; \dfrac{z - 1}{T_s}$
+:::
+::: {.card .hw .fragment .fade-up}
+[Euler para trás]{.card-tit}
+$\dot x \approx \dfrac{x[k] - x[k-1]}{T_s}$
+
+$s \;\leftarrow\; \dfrac{z - 1}{z\,T_s}$
+:::
+::: {.card .ctrl .fragment .fade-up}
+[Tustin (trapézios)]{.card-tit}
+integral pela área do trapézio
+
+$s \;\leftarrow\; \dfrac{2}{T_s}\,\dfrac{z - 1}{z + 1}$
+:::
+:::
+
+::: {.alerta .fragment}
+Cada uma é uma **substituição**: troque $s$ em $C(s)$ e simplifique. Elas diferem em para onde levam o semiplano esquerdo.
+:::
+
+::: {.notes}
+Tustin = regra do trapézio para a integral: I[k] = I[k−1] + Ts (e[k] + e[k−1])/2. Euler para trás = retângulo pela direita: I[k] = I[k−1] + Ts e[k] (é o que usamos no PID).
+:::
+
+## Para onde vai a região estável
+
+[Discretizar o controlador · animação]{.kicker}
+
+::: {.anim-plus style="height: 700px"}
+<canvas class="nova-canvas" data-nova-anim="metodos" data-loop="false"></canvas>
+:::
+
+::: {.notes}
+Região sombreada = imagem do semiplano esquerdo de s. Exato: o disco. Euler para frente: o semiplano Re z < 1, que inclui a região hachurada FORA do círculo: um polo estável em s pode cair lá. Euler para trás: um disco menor (centro 0,5, raio 0,5): nunca instabiliza, mas distorce. Tustin: exatamente o disco unitário (estável ↔ estável), com distorção só na frequência. O polo de teste s = −2 ± 4j com Ts = 0,25 s mostra isso em números.
+:::
+
+## Estável no papel, instável no chip
+
+[Discretizar o controlador · número]{.kicker}
+
+::: {.bignum}
+[0,61]{.n .ct} [→]{.sep} [1,12]{.n .al}
+:::
+
+::: {.bignum-leg}
+[|z| exato do polo s = −2 ± 4j (Ts = 0,25 s)]{} [|z| com Euler para frente: fora do círculo]{}
+:::
+
+::: {.alerta .al .fragment}
+Para um polo real $s = -a$, Euler para frente dá $z = 1 - aT_s$: instável se $aT_s > 2$. Com $a = 2$ e $T_s = 1{,}1$ s: $z = -1{,}2$, enquanto o exato é $e^{-2{,}2} = 0{,}11$.
+:::
+
+::: {.notes}
+Euler para trás dá 0,55 e Tustin 0,67: ambos estáveis. Euler para frente só é seguro com Ts bem pequeno frente às constantes de tempo do controlador (aTs ≪ 1), o que não é raro em eletrônica de potência, mas é uma armadilha clássica.
+:::
+
+## Tustin e o prewarping
+
+[Discretizar o controlador · frequência]{.kicker}
+
+::: {.grade style="--cols: 2"}
+::: {.card .ctrl}
+[O que Tustin faz]{.card-tit}
+Leva **todo** o eixo $j\omega$ (de 0 a $\infty$) em meia volta do círculo: as frequências são "comprimidas", mais perto de $f_s/2$
+:::
+::: {.card .ctrl .fragment .fade-up}
+[Prewarping]{.card-tit}
+Escolhe uma frequência crítica $\omega_1$ (um notch, uma ressonância) e ajusta a escala para que ela caia **exatamente** no lugar
+:::
+:::
+
+::: {.eqx .fragment}
+$$
+s \;\leftarrow\; \frac{\omega_1}{\tan(\omega_1 T_s/2)}\,\frac{z - 1}{z + 1}
+$$
+:::
+
+::: {.notes}
+Para um PID com Ts bem escolhido (ωc Ts ≈ 0,25), a distorção do Tustin no cruzamento é desprezível; o prewarping importa para filtros notch e controladores ressonantes (o PR dos inversores conectados à rede, sintonizado em 60 Hz). No MATLAB: c2d(C, Ts, c2dOptions('Method','tustin','PrewarpFrequency',w1)).
+:::
+
+## Qual usar
+
+[Discretizar o controlador · recomendação]{.kicker}
+
+::: {.grade style="--cols: 3"}
+::: {.card .ctrl}
+[Padrão]{.card-tit}
+**Tustin**: estável ↔ estável, boa resposta em frequência; `c2d(C, Ts, 'tustin')`
+:::
+::: {.card .hw .fragment .fade-up}
+[Simples e seguro]{.card-tit}
+**Euler para trás**: ótimo para o integrador e a derivada filtrada do PID; nunca instabiliza
+:::
+::: {.card .al .fragment .fade-up}
+[Com cuidado]{.card-tit}
+**Euler para frente**: só com $T_s$ muito menor que as constantes de tempo; confira os polos
+:::
+:::
+
+::: {.sintese .fragment}
+Seja qual for o método, *confira* os polos de $C(z)$ e da malha fechada antes de embarcar.
+:::
+
+# PID digital
+
+- Termo a termo
+- Detalhes que importam
+- Windup e o laço em C
+
+## O PID, termo a termo
+
+[PID digital · discretização]{.kicker}
+
+::: {.eqx .deriv style="--deriv-lhs: 170px; --deriv-rhs: 800px;"}
+::: {.step}
+[$\eq{d}{P[k]}$]{.lhs} [$= K_p\, e[k]$]{.rhs} [sem memória]{.why}
+:::
+::: {.step .fragment}
+[$\eq{d}{I[k]}$]{.lhs} [$= I[k-1] + K_i\,\eq{c}{T_s}\, e[k]$]{.rhs} [Euler para trás]{.why}
+:::
+::: {.step .fragment}
+[$\eq{d}{D[k]}$]{.lhs} [$= \dfrac{T_f\,D[k-1] - K_d\,\big(y[k] - y[k-1]\big)}{T_f + \eq{c}{T_s}}$]{.rhs} [derivada filtrada]{.why}
+:::
+::: {.step .fragment}
+[$\eq{d}{u[k]}$]{.lhs} [$= P[k] + I[k] + D[k]$]{.rhs} [forma de posição]{.why}
+:::
+:::
+
+::: {.notes}
+A derivada usa −y em vez de e (derivada na medida): para referência constante é o mesmo, mas não dá o "pontapé" quando r muda em degrau. O filtro 1/(Tf s + 1) discretizado por Euler para trás dá exatamente a terceira linha.
+:::
+
+## Detalhes que fazem diferença
+
+[PID digital · boas práticas]{.kicker}
+
+::: {.grade style="--cols: 4"}
+::: {.card .ctrl}
+[Derivada na medida]{.card-tit}
+Derivar $-y$, não $e$: sem pico de $u$ no degrau de $r$
+:::
+::: {.card .ctrl .fragment .fade-up}
+[Filtro na derivada]{.card-tit}
+$y[k] - y[k-1]$ dividido por $T_s$ amplifica ruído e quantização
+:::
+::: {.card .al .fragment .fade-up}
+[Saturação]{.card-tit}
+O atuador tem limites; o programa deve saber deles
+:::
+::: {.card .al .fragment .fade-up}
+[Anti-windup]{.card-tit}
+Com $u$ saturado, a integral não pode continuar crescendo
+:::
+:::
+
+::: {.notes}
+Quantização na derivada: com ADC de 12 bits e Ts = 1 ms, um único passo de quantização vira uma "derivada" de q/Ts, que pode ser enorme. Filtrar a derivada (Tf) é obrigatório na prática.
+:::
+
+## A forma incremental
+
+[PID digital · velocidade]{.kicker}
+
+::: {.eqx}
+$$
+\begin{aligned}
+\eq{d}{\Delta u[k]} &= K_p\big(e[k] - e[k-1]\big) + K_i\,\eq{c}{T_s}\,e[k] + \big(D[k] - D[k-1]\big) \\
+\eq{d}{u[k]} &= \mathrm{sat}\big(u[k-1] + \Delta u[k]\big)
+\end{aligned}
+$$
+:::
+
+::: {.grade style="--cols: 3"}
+::: {.card .ctrl .fragment .fade-up}
+[Calcula a variação]{.card-tit}
+O integrador fica "escondido" na soma $u[k-1] + \Delta u$
+:::
+::: {.card .ctrl .fragment .fade-up}
+[Anti-windup natural]{.card-tit}
+Saturar $u[k]$ já impede a integral de crescer
+:::
+:::
+
+::: {.notes}
+Também facilita a troca de modo manual/automático sem salto (bumpless transfer): basta partir do u atual. Muito usada em CLPs e em sistemas com atuador incremental (motor de passo, válvula com posicionador).
+:::
+
+## O atuador chegou no limite {.pergunta background-color="#0F1E3A"}
+
+[PID digital · windup]{.kicker}
+
+::: {.q}
+O atuador satura em 1,3 e o erro continua positivo.<br>*O que a integral faz enquanto isso?*
+:::
+
+::: {.q-sub}
+Pense no que acontece quando a saída finalmente chega à referência.
+:::
+
+## Windup: a integral que "dá corda"
+
+[PID digital · animação]{.kicker}
+
+::: {.anim-plus style="height: 690px"}
+<canvas class="nova-canvas" data-nova-anim="windup" data-loop="false"></canvas>
+:::
+
+::: {.notes}
+Mesmo PID e mesma planta, Ts = 0,1 s, atuador entre 0 e 1,3. Sem anti-windup: o PID "pede" bem mais que 1,3 (tracejado), a integral acumula, e a saída passa 25,5 % do alvo enquanto essa carga é descarregada. Com integração condicional (só integra quando u não está saturado): sobressinal praticamente zero. Uma linha de código.
+:::
+
+## O laço de controle em C
+
+[PID digital · código]{.kicker}
+
+```{.c filename="controle.c" code-line-numbers="|1|2-3|4-6|7-8|9-10"}
+void isr_controle(void) {                 /* o timer chama a cada Ts      */
+    float y = adc_ler() * ESCALA;         /* 1. mede                      */
+    float e = r - y;
+    D = (Tf * D - Kd * (y - y_ant)) / (Tf + Ts);
+    float I_novo = I + Ki * Ts * e;
+    float u = Kp * e + I_novo + D;        /* 2. calcula                   */
+    if (u > UMAX) u = UMAX;               /*    satura e, só se não       */
+    else if (u < UMIN) u = UMIN;          /*    saturou, integra:         */
+    else I = I_novo;                      /*    anti-windup               */
+    pwm_escrever(u);  y_ant = y;          /* 3. atua: o PWM é o ZOH       */
+}
+```
+
+[As mesmas linhas estão em `scripts/digital_dados.py`, que gera os dados das animações desta aula.]{.muted}
+
+::: {.notes}
+Ordem: medir → calcular → atuar, sempre na mesma interrupção periódica. As variáveis I, D, y_ant são globais (estado do controlador). No C2000 (ProjetosCCS), a interrupção vem do ePWM ou de um timer, e o A/D é disparado pelo próprio PWM.
+:::
+
+# O efeito de Ts
+
+- O mesmo PID, Ts crescente
+- Ao vivo
+- Por que piora
+
+## O mesmo PID, cada vez mais lento
+
+[Efeito de Ts · animação]{.kicker}
+
+::: {.anim-plus style="height: 700px"}
+<canvas class="nova-canvas" data-nova-anim="ts-efeito" data-loop="false"></canvas>
+:::
+
+::: {.notes}
+PID idêntico, só Ts muda: 0,02 → 0,9 s. Até ~0,1 s a resposta digital é praticamente a contínua (tracejado azul). Em 0,3 s o sobressinal mais que dobra; em 0,8 s ainda é estável, mas mal amortecida (o sobressinal passa de 100 %); a partir de 0,82 s (raio espectral da malha fechada > 1) instabiliza, como mostra o 0,9 s. À direita, o gráfico sobressinal × Ts vai se formando. Dados: scripts/digital_dados.py (planta simulada fina, controlador a cada Ts).
+:::
+
+## Do nominal ao limite
+
+[Efeito de Ts · números]{.kicker}
+
+::: {.bignum}
+[11,7 %]{.n .ctrl} [→]{.sep} [26,8 %]{.n .al}
+:::
+
+::: {.bignum-leg}
+[sobressinal com Ts = 0,1 s (7 amostras na subida)]{} [sobressinal com Ts = 0,3 s (2 amostras na subida)]{}
+:::
+
+::: {.sintese .centro .fragment}
+O PID é o mesmo; *quem mudou foi a fase*. Instável a partir de $T_s \approx 0{,}82$ s.
+:::
+
+## Ao vivo: escolha o Ts
+
+[Efeito de Ts · interativo]{.kicker}
+
+::: {.anim-live style="height: 680px"}
+<canvas class="nova-canvas" data-nova-anim="ts-efeito" data-mode="manual" data-ts="0.1" data-controls="ts"></canvas>
+:::
+
+::: {.notes}
+Roteiro: 0,02 (igual ao contínuo), 0,1 (nominal), 0,2, 0,4, 0,6, 0,8 (quase lá), 0,84 e 1,0 (instável). Observe também o controle u: com Ts grande, os degraus são largos e altos.
+:::
+
+## Por que piora
+
+[Efeito de Ts · causas]{.kicker}
+
+::: {.grade style="--cols: 3"}
+::: {.card .hw}
+[Atraso do ZOH]{.card-tit}
+$-\omega_c T_s/2$ de fase: 7° em 0,1 s, 21° em 0,3 s, 57° em 0,8 s
+:::
+::: {.card .ctrl .fragment .fade-up}
+[Aproximação do PID]{.card-tit}
+Euler e Tustin só valem para $\omega T_s$ pequeno: a ação integral e a derivada se deformam
+:::
+::: {.card .al .fragment .fade-up}
+[Margem consumida]{.card-tit}
+A margem contínua era ≈ 71°: o atraso do ZOH, mais a distorção do PID, a consomem toda perto de 0,82 s
+:::
+:::
+
+::: {.sintese .fragment}
+Regra de projeto: no cruzamento, o atraso $\omega_c T_s/2$ deve ser *uma fração pequena* da margem de fase.
+:::
+
+## Pergunta
+
+::: {.quiz answer="b"}
+Você dobra $T_s$ de 0,1 para 0,2 s, sem mexer nos ganhos. Com $\omega_c = 2{,}5$ rad/s, o que acontece com a margem de fase?
+
+- Aumenta, porque o controlador age menos vezes
+- Diminui uns 7°, pelo atraso extra do ZOH
+- Não muda: a margem depende só dos ganhos
+- Vai a zero: a malha instabiliza
+:::
+
+::: {.notes}
+Atraso do ZOH: ωc Ts/2 = 2,5 × 0,05 = 0,125 rad (7,2°) com 0,1 s e 0,25 rad (14,3°) com 0,2 s. A diferença é cerca de 7°. A simulação confirma: sobressinal 11,7 % → 15,9 %.
+:::
+
+# Implementação
+
+- Quantização
+- Tempo real
+- Uma lista de verificação
+
+## Quantos bits?
+
+[Implementação · animação]{.kicker}
+
+::: {.anim-plus style="height: 690px"}
+<canvas class="nova-canvas" data-nova-anim="quantizacao" data-loop="false"></canvas>
+:::
+
+::: {.notes}
+2 → 8 bits. O erro de quantização fica sempre entre ±q/2 e se comporta como um ruído somado à medida (modelo de ruído uniforme, variância q²/12). Com 12 bits em 3,3 V, q ≈ 0,8 mV: pequeno para a malha, mas não para a derivada (ver "detalhes que fazem diferença").
+:::
+
+## Tempo real: a linha do tempo
+
+[Implementação · temporização]{.kicker}
+
+```{=html}
+<svg class="diag" viewBox="0 0 1440 430">
+  <line x1="60" y1="300" x2="1400" y2="300" stroke="#98A2B3" stroke-width="2"/>
+  <g font-size="22" fill="#7048E8" class="mono" text-anchor="middle">
+    <line x1="120" y1="80" x2="120" y2="315" stroke="#7048E8" stroke-width="2" stroke-dasharray="6 6"/><text x="120" y="345">kTs</text>
+    <line x1="520" y1="80" x2="520" y2="315" stroke="#7048E8" stroke-width="2" stroke-dasharray="6 6"/><text x="520" y="345">(k+1)Ts</text>
+    <line x1="920" y1="80" x2="920" y2="315" stroke="#7048E8" stroke-width="2" stroke-dasharray="6 6"/><text x="920" y="345">(k+2)Ts</text>
+    <line x1="1320" y1="80" x2="1320" y2="315" stroke="#7048E8" stroke-width="2" stroke-dasharray="6 6"/><text x="1320" y="345">(k+3)Ts</text>
+  </g>
+  <g>
+    <rect x="120" y="230" width="40" height="60" fill="#7048E8"/><rect x="160" y="230" width="150" height="60" fill="#2F9E44"/><rect x="310" y="230" width="40" height="60" fill="#7048E8"/>
+    <rect x="520" y="230" width="40" height="60" fill="#7048E8"/><rect x="560" y="230" width="150" height="60" fill="#2F9E44"/><rect x="710" y="230" width="40" height="60" fill="#7048E8"/>
+    <rect x="920" y="230" width="40" height="60" fill="#7048E8"/><rect x="960" y="230" width="150" height="60" fill="#2F9E44"/><rect x="1110" y="230" width="40" height="60" fill="#7048E8"/>
+    <text x="140" y="218" font-size="20" fill="#7048E8" text-anchor="middle">A/D</text>
+    <text x="235" y="218" font-size="20" fill="#2F9E44" text-anchor="middle">calcula u[k]</text>
+    <text x="330" y="218" font-size="20" fill="#7048E8" text-anchor="middle">D/A</text>
+    <text x="420" y="268" font-size="20" fill="#5C6779" text-anchor="middle">livre</text>
+  </g>
+  <g class="fragment">
+    <line x1="120" y1="140" x2="345" y2="140" stroke="#D6336C" stroke-width="3"/>
+    <polygon points="350,140 336,132 336,148" fill="#D6336C"/>
+    <text x="130" y="128" font-size="22" fill="#D6336C">atraso de cálculo τc</text>
+  </g>
+  <g class="fragment">
+    <rect x="960" y="230" width="230" height="60" fill="none" stroke="#D6336C" stroke-width="3" stroke-dasharray="8 6"/>
+    <text x="1090" y="200" font-size="22" fill="#D6336C" text-anchor="middle">jitter: τc varia (desvios, interrupções)</text>
+  </g>
+  <g class="fragment">
+    <text x="60" y="400" font-size="24" fill="#14213D">Saída: escreva <tspan font-weight="700">logo após calcular</tspan> (atraso τc, variável) ou <tspan font-weight="700">no início do próximo período</tspan> (atraso fixo de 1 Ts).</text>
+  </g>
+</svg>
+```
+
+::: {.notes}
+Em eletrônica de potência é comum a segunda opção: atualizar o PWM no começo do período seguinte, com atraso total de 1,5 Ts (1 de cálculo + 0,5 do ZOH). Atraso fixo é melhor que variável: entra no modelo como z^-1 e o projeto o compensa.
+:::
+
+## O atraso de cálculo entra no modelo
+
+[Implementação · atraso]{.kicker}
+
+::: {.grade style="--cols: 2"}
+::: {.card .hw}
+[Atraso fixo de uma amostra]{.card-tit}
+A planta vista pelo programa vira $z^{-1}\,G(z)$: um polo a mais em $z = 0$
+:::
+::: {.card .al .fragment .fade-up}
+[Na margem de fase]{.card-tit}
+Mais $-\omega T_s$ de fase: somado ao ZOH, $-1{,}5\,\omega T_s$ no total
+:::
+:::
+
+::: {.sintese .fragment}
+Atraso *previsível* se compensa no projeto; atraso *variável* (jitter) não.
+:::
+
+## Ts pequeno demais também é ruim
+
+[Implementação · limites]{.kicker}
+
+::: {.grade style="--cols: 3"}
+::: {.card .al}
+[Tempo de CPU]{.card-tit}
+O cálculo tem de caber com folga dentro de $T_s$, junto com o resto do firmware
+:::
+::: {.card .al .fragment .fade-up}
+[Coeficientes]{.card-tit}
+Polos em $0{,}9999$: um arredondamento no 4º dígito muda a dinâmica (pior em ponto fixo)
+:::
+::: {.card .al .fragment .fade-up}
+[Derivada ruidosa]{.card-tit}
+$\Delta y / T_s$ com $T_s$ minúsculo amplifica quantização e ruído
+:::
+:::
+
+::: {.sintese .fragment}
+Entre aliasing e atraso de um lado, e ruído e arredondamento do outro: *5 a 10 amostras na subida*.
+:::
+
+::: {.notes}
+Ponto fixo × ponto flutuante: o C2000 tem FPU, então float de 32 bits resolve a maioria dos casos. Em ponto fixo (Q15, Q31) é preciso escalar os sinais e evitar overflow; as formas de implementação em cascata de seções de 2ª ordem reduzem a sensibilidade dos coeficientes.
+:::
+
+## Antes de embarcar
+
+[Implementação · lista]{.kicker}
+
+::: {.grade style="--cols: 3"}
+::: {.card .passo data-n="1"}
+[$T_s$]{.card-tit}
+5 a 10 amostras na subida; $\omega_c T_s \approx 0{,}15$–$0{,}5$
+:::
+::: {.card .passo .fragment .fade-up data-n="2"}
+[Anti-aliasing]{.card-tit}
+Filtro analógico antes do A/D, cortando abaixo de $f_s/2$
+:::
+::: {.card .passo .fragment .fade-up data-n="3"}
+[Discretizar]{.card-tit}
+Tustin (ou Euler para trás no PID); conferir os polos
+:::
+::: {.card .passo .fragment .fade-up data-n="4"}
+[PID]{.card-tit}
+Derivada na medida e filtrada; saturação e anti-windup
+:::
+::: {.card .passo .fragment .fade-up data-n="5"}
+[Atraso]{.card-tit}
+Contar ZOH + cálculo na margem de fase; simular com eles
+:::
+::: {.card .passo .fragment .fade-up data-n="6"}
+[Medir]{.card-tit}
+Tempo de execução da interrupção (pino + osciloscópio) e degrau na planta real
+:::
+:::
+
+# Na prática
+
+- Python
+- MATLAB
+- Resumo
+
+## Python: discretizar e conferir
+
+[Prática · Python]{.kicker}
+
+```{.python filename="discretiza.py"}
+import numpy as np
+from scipy import signal
+Ts = 0.1
+G = ([2.0], [1, 3, 2])                            # 2/((s+1)(s+2))
+num, den, _ = signal.cont2discrete(G, Ts, method="zoh")
+num = np.ravel(num)
+print(num.round(5), den.round(4))     # [0 .00906 .00819] [1 -1.7236 .7408]
+print(np.roots(den).round(3), np.roots(num[1:]).round(3))   # polos e zero
+C = ([0.8 + 4*0.05, 4 + 3*0.05, 3], [0.05, 1, 0])  # PID com filtro
+nc, dc, _ = signal.cont2discrete(C, Ts, method="bilinear")   # Tustin
+print(np.ravel(nc).round(3), dc.round(3))
+```
+
+::: {.notes}
+C(s) = Kp + Ki/s + Kd s/(Tf s + 1) num único quociente: ((Kd + Kp Tf) s² + (Kp + Ki Tf) s + Ki) / (Tf s² + s). Aqui com derivada no erro (forma padrão de livro); o PID dos slides deriva a medida. 'bilinear' é o nome do Tustin no scipy.
+:::
+
+## Python ao vivo: o PID em Ts diferentes
+
+[Prática · Pyodide]{.kicker}
+
+::: {.pyrun}
+```python
+import numpy as np
+def malha(Ts, Kp=4, Ki=3, Kd=0.8, Tf=0.05, T=6):
+    p1, p2 = np.exp(-Ts), np.exp(-2*Ts)
+    a1, a2 = -(p1 + p2), p1*p2
+    b1, b2 = 1 - 2*p1 + p2, p1*p2 - 2*p2 + p1
+    y, u, I, D = [0.0, 0.0], [0.0, 0.0], 0.0, 0.0
+    for k in range(int(T/Ts)):
+        yk = -a1*y[-1] - a2*y[-2] + b1*u[-1] + b2*u[-2]
+        e = 1 - yk
+        D = (Tf*D - Kd*(yk - y[-1])) / (Tf + Ts)
+        I += Ki*Ts*e
+        y.append(yk); u.append(Kp*e + I + D)
+    return np.array(y[2:])
+for Ts in [0.02, 0.1, 0.2, 0.3, 0.5]:      # mude a lista
+    print(f"Ts = {Ts:.2f} s  pico = {malha(Ts).max():.3f}")
+```
+:::
+
+[Mude os ganhos ou a lista de $T_s$.]{.muted}
+
+::: {.notes}
+Planta 2/((s+1)(s+2)) com ZOH: y[k] = −a1 y[k−1] − a2 y[k−2] + b1 u[k−1] + b2 u[k−2]. O pico é medido nas amostras: fica um pouco abaixo do pico contínuo. Só numpy (não baixa o scipy). A primeira execução carrega o Pyodide (cerca de 10 MB): execute uma vez antes da aula. A recursão é conferida contra o simulador em scripts/digital_dados.py.
+:::
+
+## MATLAB: Control System Toolbox
+
+[Prática · MATLAB]{.kicker}
+
+```{.matlab filename="digital_aula2.m"}
+s  = tf('s');
+G  = 2/((s+1)*(s+2));                   % planta
+Ts = 0.1;
+Gz = c2d(G, Ts, 'zoh')                  % planta vista pelo computador
+C  = pid(4, 3, 0.8, 0.05);              % Kp, Ki, Kd, Tf
+Cz = c2d(C, Ts, 'tustin')               % controlador por emulação
+
+step(feedback(C*G, 1), feedback(Cz*Gz, 1))
+legend('contínuo', 'digital')
+margin(Cz*Gz)                           % margem já com o ZOH
+```
+
+[O `pid` do MATLAB deriva o **erro** (nos slides, a medida) e `c2d` usa Tustin: o degrau sai com ≈ 4 % (contínuo) e ≈ 6 % (digital), não 11 %. Os polos de malha fechada e a margem são praticamente os mesmos; muda o zero.]{.muted}
+
+::: {.notes}
+Para ver o efeito de Ts: repita com Ts = 0.3 e compare margin. No Simulink: bloco Discrete PID Controller (opção de derivada na medida) e Zero-Order Hold. Sobressinais conferidos em scripts/digital_dados.py (sob_matlab_c, sob_matlab_d).
+:::
+
+## Resumo
+
+[Aula 2 · o que levar]{.kicker}
+
+::: {.grade style="--cols: 3; gap: 20px"}
+::: {.card .hw .fragment .fade-up style="font-size: 25px"}
+[Amostrar]{.card-tit}
+Só os instantes $kT_s$ existem para o programa; acima de $f_s/2$, aliasing
+:::
+::: {.card .hw .fragment .fade-up style="font-size: 25px"}
+[Segurar]{.card-tit}
+O ZOH faz uma escada e atrasa $T_s/2$: fase $-\omega T_s/2$
+:::
+::: {.card .dt .fragment .fade-up style="font-size: 25px"}
+[Transformar]{.card-tit}
+$z^{-1}$ = atraso de uma amostra; polo em $z = a$ dá $a^k$
+:::
+::: {.card .dt .fragment .fade-up style="font-size: 25px"}
+[Mapear]{.card-tit}
+$z = e^{sT_s}$; estável = dentro do círculo unitário
+:::
+::: {.card .ctrl .fragment .fade-up style="font-size: 25px"}
+[Discretizar]{.card-tit}
+Planta: ZOH exato. Controlador: Tustin; Euler para frente com cuidado
+:::
+::: {.card .al .fragment .fade-up style="font-size: 25px"}
+[Implementar]{.card-tit}
+PID com derivada filtrada, anti-windup, $T_s$ de 5 a 10 amostras na subida
+:::
+:::
+
+## Para aprofundar
+
+:::: {.columns style="font-size: 32px"}
+::: {.column width="50%"}
+**Leituras**
+
+- Franklin, Powell e Workman: a referência de controle digital para engenharia [@franklin1998]
+- Åström e Wittenmark: amostragem, zeros de amostragem e escolha de $T_s$ [@astrom1997]
+- Ogata: transformada Z e plano z com muitos exemplos [@ogata1995]
+:::
+::: {.column width="50%"}
+**Próximos passos na disciplina**
+
+- Lista: $G(z)$ por frações parciais; Euler × Tustin num avanço de fase
+- Laboratório: PID digital no LAUNCHXL-F28379D, medindo o tempo da interrupção
+- Módulo 3: espaço de estados discreto e projeto direto em z
+:::
+::::
+
+## Bibliografia
+
+::: {#refs}
+:::
+
+{{< include _encerramento-rtx.qmd >}}

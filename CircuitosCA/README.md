@@ -14,7 +14,8 @@ alternada: fasores, impedância, potência e regime permanente senoidal.
 - `Notas/Aula04Teoremas.qmd` — superposição, Thévenin, Norton e máxima transferência de potência.
 - `Notas/Aula05Potencia.qmd` — potência instantânea, ativa, reativa, aparente, complexa e correção do fator de potência.
 - `Notas/Aula06Trifasico.qmd` — circuitos trifásicos equilibrados e potência trifásica.
-- `Avaliacoes/` — provas e listas de exercícios.
+- `Notas/Aula07CorrecaoFatorPotencia.qmd` — correção do fator de potência: dimensionamento, bancos Y/Δ, regra da ANEEL, harmônicos (tema RTx).
+- `Listas/` — listas de exercícios.
 - `PlanoEnsino/` — plano de ensino em LaTeX (ementa, cronograma, bibliografia).
 
 Segue o modelo de projeto Quarto para disciplinas usado em [AlgebraLinear](https://github.com/raphateixeira/Ensino/tree/main/AlgebraLinear).

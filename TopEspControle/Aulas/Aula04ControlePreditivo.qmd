@@ -1,0 +1,758 @@
+---
+title: "Controle Preditivo (MPC)"
+subtitle: "Tópicos Especiais em Controle · Aula 4 · do zero"
+author: "Prof. Dr. Raphael Teixeira"
+institute: "Universidade Federal do Pará"
+format:
+  rtx-revealjs:
+    theme: [mpc-tema.scss]
+csl: ../apa.csl
+link-citations: true
+resources:
+  - "anims/*"
+# Aula 4 (Módulo 4): controle preditivo para quem nunca viu MPC.
+# Tema local: mpc-tema.scss ("Horizonte"). Animações: anims/mpc-plus.js
+# (futuros, horizonte, restricoes, qp-caixa), com dados de scripts/mpc_dados.py
+# → anims/mpc-dados.js; anims/mpc.js (cópia de ~/GitRTx/NovaPresent/anims) no
+# slide ao vivo. Planta das animações: 2ª ordem, ζ = 0,25, ωn = 1,2 rad/s,
+# Ts = 0,25 s (a mesma do mpc.js).
+# Cor com função: a = referência r (âmbar), b = entrada u (violeta),
+# c = estado x, d = saída y/ŷ (verde-azulado), e = limites (vermelho),
+# f = λ, g = matrizes F, G, h = horizonte N.
+---
+
+## Ao final desta aula, você será capaz de {.no-crumb}
+
+[Aula 4 · Módulo 4]{.kicker}
+
+::: {.grade style="--cols: 3"}
+::: {.card .passo .fragment .fade-up data-n="01"}
+[Explicar]{.card-tit}
+a ideia do MPC: prever, otimizar, aplicar o primeiro passo e repetir
+:::
+::: {.card .passo .fragment .fade-up data-n="02"}
+[Prever]{.card-tit}
+a saída de um modelo discreto para um plano de controle
+:::
+::: {.card .passo .fragment .fade-up data-n="03"}
+[Escrever]{.card-tit}
+a função custo e entender o papel de cada peso
+:::
+::: {.card .passo .fragment .fade-up data-n="04"}
+[Incluir]{.card-tit}
+limites de entrada e de saída no problema de otimização
+:::
+::: {.card .passo .fragment .fade-up data-n="05"}
+[Ajustar]{.card-tit}
+horizonte e pesos olhando a resposta
+:::
+::: {.card .passo .fragment .fade-up data-n="06"}
+[Simular]{.card-tit}
+um MPC em Python e no MATLAB
+:::
+:::
+
+<script src="anims/nova-anim.js"></script>
+<script src="anims/mpc-dados.js"></script>
+<script src="anims/mpc-plus.js"></script>
+<script src="anims/mpc.js"></script>
+
+::: {.notes}
+Pré-requisitos: modelo discreto em espaço de estados (Módulos 2 e 3) e mínimos quadrados (Aula 1). Aula pensada para 100 min; a parte de prática (Python e MATLAB) pode ir para o laboratório.
+:::
+
+# A ideia
+
+- Dirigir é prever
+- Reagir × antecipar
+- Onde se usa
+
+## Como você faz uma curva? {.pergunta background-color="#0C3436"}
+
+[A ideia]{.kicker}
+
+::: {.q}
+Dirigindo, você vê a curva chegando.<br>*Espera errar para corrigir?*
+:::
+
+::: {.q-sub}
+Pense no que você faz entre ver a curva e girar o volante.
+:::
+
+::: {.notes}
+Deixe a turma responder. Ninguém espera sair da pista para corrigir: olhamos à frente, imaginamos o caminho, giramos o volante um pouco, e repetimos olhando de novo. É exatamente o algoritmo do MPC.
+:::
+
+## O motorista é um controlador preditivo
+
+[A ideia · analogia]{.kicker}
+
+```{=html}
+<svg class="estrada" viewBox="0 0 1440 520">
+  <defs>
+    <marker id="hz-seta" markerUnits="userSpaceOnUse" markerWidth="36" markerHeight="36" refX="30" refY="18" orient="auto"><path d="M0,0 L36,18 L0,36 z" fill="#E08A1E"/></marker>
+  </defs>
+  <path d="M -20,420 C 380,420 520,400 760,300 S 1160,90 1460,80" fill="none" stroke="#E4DED2" stroke-width="120" stroke-linecap="round"/>
+  <path d="M -20,420 C 380,420 520,400 760,300 S 1160,90 1460,80" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-dasharray="26 22"/>
+  <g transform="translate(150,420)"><rect x="-38" y="-22" width="76" height="44" rx="12" fill="#0E4D4F"/><rect x="10" y="-16" width="18" height="32" rx="5" fill="#7FD6CC"/></g>
+  <g class="fragment" data-fragment-index="1">
+    <path d="M 190,420 L 900,210 L 980,380 Z" fill="rgba(19,153,142,0.12)" stroke="#13998E" stroke-width="2" stroke-dasharray="8 6"/>
+    <text x="560" y="250" font-size="30" fill="#13998E" font-weight="600">1 · prever: o que vem pela frente</text>
+  </g>
+  <g class="fragment" data-fragment-index="2">
+    <path d="M 190,420 C 420,418 560,395 740,312 S 870,236 930,215" fill="none" stroke="#6A4BD8" stroke-width="6" stroke-dasharray="14 10"/>
+    <text x="760" y="390" font-size="30" fill="#6A4BD8" font-weight="600">2 · planejar o caminho inteiro</text>
+  </g>
+  <g class="fragment" data-fragment-index="3">
+    <path d="M 190,420 C 260,420 300,419 340,418" fill="none" stroke="#E08A1E" stroke-width="12" stroke-linecap="round" marker-end="url(#hz-seta)"/>
+    <text x="110" y="500" font-size="30" fill="#E08A1E" font-weight="700">3 · executar só o começo</text>
+  </g>
+  <g class="fragment" data-fragment-index="4">
+    <g transform="translate(380,416) rotate(-4)" opacity="0.85"><rect x="-38" y="-22" width="76" height="44" rx="12" fill="#0E4D4F"/><rect x="10" y="-16" width="18" height="32" rx="5" fill="#7FD6CC"/></g>
+    <path d="M 420,412 L 1130,140 L 1190,300 Z" fill="rgba(224,138,30,0.08)" stroke="#E08A1E" stroke-width="2" stroke-dasharray="8 6"/>
+    <text x="1000" y="70" font-size="30" fill="#0E4D4F" font-weight="700">4 · olhar de novo e repetir</text>
+  </g>
+</svg>
+```
+
+::: {.notes}
+Quatro cliques, quatro passos. Insista no passo 3: o motorista planejou a curva inteira, mas só executa o começo; um instante depois ele vê mais estrada (o horizonte andou) e replaneja. Se aparecer um buraco, o novo plano já desvia. É o horizonte deslizante.
+:::
+
+## Reagir × antecipar
+
+[A ideia · contraste]{.kicker}
+
+::: {.grade style="--cols: 2"}
+::: {.card .neutro}
+[PID: reage]{.card-tit}
+
+- Olha o **erro que já aconteceu** (e sua integral e derivada)
+- Não sabe que a referência vai mudar
+- Limites do atuador entram **depois**, como saturação
+:::
+::: {.card .y}
+[MPC: antecipa]{.card-tit}
+
+- Usa um **modelo** para prever o que vai acontecer
+- Escolhe a ação que leva ao **melhor futuro**
+- Limites entram **no planejamento**
+:::
+:::
+
+::: {.sintese .fragment}
+MPC = um modelo + uma otimização, *refeita a cada amostra*.
+:::
+
+## Onde se usa
+
+[A ideia · aplicações]{.kicker}
+
+::: {.grade style="--cols: 5; gap: 16px"}
+::: {.card .ref style="font-size: 24px"}
+[🏭]{.ico}
+[Refinarias]{.card-tit}
+Onde nasceu, no fim dos anos 1970: processos lentos, muitas variáveis, limites de segurança
+:::
+::: {.card .u .fragment .fade-up style="font-size: 24px"}
+[⚡]{.ico}
+[Conversores]{.card-tit}
+Inversores e retificadores: um MPC a cada dezenas de microssegundos
+:::
+::: {.card .y .fragment .fade-up style="font-size: 24px"}
+[🚗]{.ico}
+[Veículos]{.card-tit}
+Piloto automático adaptativo, trajetória, frenagem
+:::
+::: {.card .ref .fragment .fade-up style="font-size: 24px"}
+[🏢]{.ico}
+[Prédios]{.card-tit}
+Climatização usando a previsão do tempo e da tarifa
+:::
+::: {.card .lim .fragment .fade-up style="font-size: 24px"}
+[🚁]{.ico}
+[Robôs e drones]{.card-tit}
+Movimento rápido com limites de empuxo e de posição
+:::
+:::
+
+::: {.alerta .fragment}
+O que todos têm em comum: **limites** que não podem ser violados e alguma coisa sobre o **futuro** que se pode prever [@camacho2007].
+:::
+
+::: {.notes}
+Histórico: DMC (Cutler e Ramaker, Shell) e IDCOM (Richalet) no fim dos anos 1970, na indústria de processos. Hoje é o controle avançado mais usado na indústria. Conexão com a pesquisa do laboratório: MPC de conjunto finito no inversor (repositório ConversoresPotencia).
+:::
+
+# Os ingredientes
+
+- Modelo e predição
+- Função custo
+- Sem limites, é mínimos quadrados
+
+## Quatro ingredientes e uma regra
+
+[Ingredientes · visão geral]{.kicker}
+
+::: {.grade style="--cols: 4"}
+::: {.card .neutro}
+[1 · Modelo]{.card-tit}
+Como a planta responde: $x[k+1] = A\,x[k] + B\,u[k]$
+:::
+::: {.card .y .fragment .fade-up}
+[2 · Predição]{.card-tit}
+Com o modelo, a saída dos próximos $N$ passos para um plano $U$
+:::
+::: {.card .ref .fragment .fade-up}
+[3 · Custo]{.card-tit}
+Um número que diz quão bom é cada futuro
+:::
+::: {.card .lim .fragment .fade-up}
+[4 · Restrições]{.card-tit}
+O que não pode acontecer: $u$ além do atuador, $y$ além do seguro
+:::
+:::
+
+::: {.sintese .fragment}
+A regra: resolver, aplicar *só o primeiro movimento*, e repetir na amostra seguinte.
+:::
+
+## O modelo
+
+[Ingredientes · 1]{.kicker}
+
+::: {.eqx}
+$$
+\eq{c}{x}[k+1] = A\,\eq{c}{x}[k] + B\,\eq{b}{u}[k], \qquad \eq{d}{y}[k] = C\,\eq{c}{x}[k]
+$$
+
+::: {.eqx-defs}
+- [$x$]{.t-c} estado: o que a planta "lembra" (posição, velocidade, tensão no capacitor…)
+- [$u$]{.t-b} entrada: o que o controlador decide
+- [$y$]{.t-d} saída: o que medimos e queremos levar à referência
+:::
+:::
+
+[É o modelo discreto dos Módulos 2 e 3; pode vir da física ou da identificação (Aula 1). Para fazer contas à mão, vamos começar com **uma** variável: $y[k+1] = a\,y[k] + b\,u[k]$.]{.muted}
+
+## Prevendo o futuro, passo a passo
+
+[Ingredientes · 2]{.kicker}
+
+Planta $y[k+1] = a\,y[k] + b\,u[k]$; hoje medimos $y[k]$ e escolhemos um plano $u[k], u[k+1], u[k+2]$:
+
+::: {.eqx .deriv style="--deriv-lhs: 150px; --deriv-rhs: 920px;"}
+::: {.step}
+[$\eq{d}{\hat y}[k+1]$]{.lhs} [$= a\,y[k] + b\,\eq{b}{u[k]}$]{.rhs} [um passo]{.why}
+:::
+::: {.step .fragment}
+[$\eq{d}{\hat y}[k+2]$]{.lhs} [$= a^2\,y[k] + a b\,\eq{b}{u[k]} + b\,\eq{b}{u[k+1]}$]{.rhs} [use o anterior]{.why}
+:::
+::: {.step .fragment}
+[$\eq{d}{\hat y}[k+3]$]{.lhs} [$= a^3\,y[k] + a^2 b\,\eq{b}{u[k]} + a b\,\eq{b}{u[k+1]} + b\,\eq{b}{u[k+2]}$]{.rhs} [e de novo]{.why}
+:::
+:::
+
+::: {.alerta .fragment}
+Com $a = 0{,}8$, $b = 0{,}2$, $y[k] = 0$ e o plano "$u = 1$ sempre": $\hat y = 0{,}20;\ 0{,}36;\ 0{,}49$. Outro plano, outro futuro.
+:::
+
+::: {.notes}
+Peça para a turma calcular o terceiro valor antes de mostrar o alerta. Observe a estrutura: um termo que depende só do presente (a^i y[k], a "resposta livre") e termos que dependem do plano (a "resposta forçada"). Isso vira a forma matricial no próximo slide.
+:::
+
+## Todo o horizonte numa linha
+
+[Ingredientes · 2]{.kicker}
+
+::: {.eqx}
+$$
+\underbrace{\begin{bmatrix} \hat y[k+1] \\ \hat y[k+2] \\ \hat y[k+3] \end{bmatrix}}_{\eq{d}{\hat{\mathbf{Y}}}}
+=
+\underbrace{\begin{bmatrix} a \\ a^2 \\ a^3 \end{bmatrix}}_{\eq{g}{\mathbf{F}}} y[k]
++
+\underbrace{\begin{bmatrix} b & 0 & 0 \\ a b & b & 0 \\ a^2 b & a b & b \end{bmatrix}}_{\eq{g}{\mathbf{G}}}
+\underbrace{\begin{bmatrix} u[k] \\ u[k+1] \\ u[k+2] \end{bmatrix}}_{\eq{b}{\mathbf{U}}}
+$$
+
+::: {.eqx-defs}
+- [$\hat{\mathbf{Y}}$]{.t-d} saídas previstas nos próximos $N$ passos (aqui $N = 3$)
+- [$\mathbf{F}, \mathbf{G}$]{.t-g} só dependem do modelo: calculadas **uma vez**
+- [$\mathbf{U}$]{.t-b} o plano de controle: é a **incógnita** do MPC
+:::
+:::
+
+::: {.notes}
+Com estados: Ŷ = F x[k] + G U, com linhas C A^i em F e C A^(i−j) B em G. O formato é o mesmo; é o que scripts/mpc_dados.py (matrizes_predicao) calcula.
+:::
+
+## Cada plano, um futuro
+
+[Ingredientes · animação]{.kicker}
+
+::: {.anim-plus style="height: 690px"}
+<canvas class="nova-canvas" data-nova-anim="futuros" data-loop="false"></canvas>
+:::
+
+::: {.notes}
+Planta de 2ª ordem pouco amortecida (ζ = 0,25), referência 1, horizonte N = 20 (5 s). Quatro planos: fraco (não chega), "óbvio" u = 1 (chega, mas oscila muito), forte no começo (passa do ponto) e o ótimo do MPC (sobe rápido e segura a oscilação freando antes). O custo J de cada um aparece à direita; o MPC escolhe o menor. Pergunte: quem desenhou o plano ótimo? Ninguém: saiu de uma conta (próximos slides). Dados: scripts/mpc_dados.py.
+:::
+
+## O que é um bom futuro? A função custo
+
+[Ingredientes · 3]{.kicker}
+
+::: {.eqx}
+$$
+J(\mathbf{U}) = \sum_{i=1}^{\eq{h}{N}} \big(\eq{a}{r[k+i]} - \eq{d}{\hat y[k+i]}\big)^2 \;+\; \eq{f}{\lambda} \sum_{i=0}^{\eq{h}{N}-1} \big(\eq{b}{\Delta u[k+i]}\big)^2
+$$
+
+::: {.eqx-defs}
+- [$r$]{.t-a} referência: onde queremos que $y$ esteja
+- [$\hat y$]{.t-d} saída prevista para o plano $\mathbf{U}$
+- [$\Delta u$]{.t-b} variação do controle, $u[k+i] - u[k+i-1]$: "não mexa demais no volante"
+- [$\lambda$]{.t-f} peso: quanto vale suavidade frente à precisão
+- [$N$]{.t-h} horizonte: quantos passos à frente olhamos
+:::
+:::
+
+## O peso λ: precisão × suavidade
+
+[Ingredientes · 3]{.kicker}
+
+::: {.grade style="--cols: 2"}
+::: {.card .u}
+[λ pequeno]{.card-tit}
+
+- Só importa chegar à referência
+- Controle **agressivo**: grandes variações de $u$
+- Sensível a ruído e a erro de modelo
+:::
+::: {.card .y}
+[λ grande]{.card-tit}
+
+- Mexer em $u$ custa caro
+- Controle **suave** e mais **lento**
+- Mais tolerante ao que o modelo não sabe
+:::
+:::
+
+::: {.sintese .fragment}
+Não existe λ certo: existe o compromisso que *a sua planta* aceita.
+:::
+
+::: {.notes}
+Mais adiante, no slide ao vivo, mexa no λ e mostre os dois extremos. Variante comum: pesar u em vez de Δu; com Δu, o controlador não "luta" contra o valor de u necessário em regime.
+:::
+
+## Sem limites, é mínimos quadrados
+
+[Ingredientes · solução]{.kicker}
+
+O custo é uma soma de quadrados de funções **lineares** em $\mathbf{U}$:
+
+::: {.eqx}
+$$
+J = \big\|\eq{a}{\mathbf{R}} - \eq{g}{\mathbf{F}}\,y[k] - \eq{g}{\mathbf{G}}\,\eq{b}{\mathbf{U}}\big\|^2 + \eq{f}{\lambda}\,\big\|\Delta \eq{b}{\mathbf{U}}\big\|^2
+$$
+
+$$
+\Longrightarrow\quad
+\eq{b}{\mathbf{U}^\star} = \big(\mathbf{G}^\mathsf{T}\mathbf{G} + \eq{f}{\lambda}\,\mathbf{D}^\mathsf{T}\mathbf{D}\big)^{-1}\big(\cdots\big)
+$$
+:::
+
+::: {.alerta .fragment}
+É o **mesmo** problema da Aula 1: uma parábola em $\mathbf{U}$, mínimo único, fórmula fechada. Sem limites, o MPC é "só" um controlador linear calculado por mínimos quadrados.
+:::
+
+[$\mathbf{D}$ forma as diferenças $\Delta u$. Os detalhes da fórmula ficam para a lista; o que importa é a estrutura.]{.muted}
+
+# Horizonte deslizante
+
+- Planejar muito, aplicar pouco
+- Por que replanejar
+
+## Planejei 15 movimentos. Uso quantos? {.pergunta background-color="#0C3436"}
+
+[Horizonte deslizante]{.kicker}
+
+::: {.q}
+O MPC calculou um plano ótimo de 15 movimentos.<br>*Quantos ele aplica?*
+:::
+
+::: {.q-sub}
+Lembre do motorista na curva.
+:::
+
+## O horizonte desliza
+
+[Horizonte deslizante · animação]{.kicker}
+
+::: {.anim-plus style="height: 700px"}
+<canvas class="nova-canvas" data-nova-anim="horizonte" data-loop="false"></canvas>
+:::
+
+::: {.notes}
+Os quatro primeiros passos vão devagar: em cada um, o painel acende as cinco etapas. Faixa verde: o horizonte (15 passos = 3,75 s). Tracejado verde: a previsão; tracejado violeta: o plano; traço âmbar: o único movimento aplicado. O limite u máx = 1,3 fica ativo no começo (o plano encosta no teto). Em t = 5,5 s um empurrão tira y do lugar: o plano seguinte já reage, porque partiu da medida nova. Dados: scripts/mpc_dados.py.
+:::
+
+## Calcula muito, usa pouco
+
+[Horizonte deslizante · número]{.kicker}
+
+::: {.bignum}
+[15]{.n .u} [→]{.sep} [1]{.n .ref}
+:::
+
+::: {.bignum-leg}
+[movimentos planejados a cada amostra]{} [movimento aplicado: o resto é descartado]{}
+:::
+
+::: {.sintese .centro .fragment}
+O "desperdício" é o preço da *realimentação*.
+:::
+
+## Por que replanejar a cada amostra?
+
+[Horizonte deslizante · realimentação]{.kicker}
+
+::: {.incremental}
+- O modelo **nunca é perfeito**: a previsão erra um pouco a cada passo
+- Chegam **perturbações**: o empurrão da animação, uma carga, um vento
+- A **referência** pode mudar
+- Cada novo plano parte da **medida nova** de $y$ (ou de $x$): o erro de ontem não se acumula
+:::
+
+::: {.alerta .fragment}
+Sem replanejar, o MPC seria um controle em **malha aberta** por 15 passos. É o deslizamento que fecha a malha.
+:::
+
+# Restrições
+
+- O diferencial do MPC
+- Recortar não basta
+- Um problema quadrático
+
+## O atuador tem limite {.pergunta background-color="#0C3436"}
+
+[Restrições]{.kicker}
+
+::: {.q}
+O motor aceita no máximo 12 V e o tanque transborda acima de 2 m.<br>*Quem avisa o controlador?*
+:::
+
+::: {.q-sub}
+No PID, ninguém: o atuador simplesmente satura.
+:::
+
+## Três tipos de limite
+
+[Restrições · tipos]{.kicker}
+
+::: {.grade style="--cols: 3"}
+::: {.card .lim}
+[Na entrada]{.card-tit}
+$u_{\min} \le u[k] \le u_{\max}$
+
+Tensão, PWM entre 0 e 1, abertura de válvula
+:::
+::: {.card .lim .fragment .fade-up}
+[Na variação]{.card-tit}
+$|\Delta u[k]| \le \Delta_{\max}$
+
+Válvula que não fecha instantaneamente, rampa de potência
+:::
+::: {.card .lim .fragment .fade-up}
+[Na saída]{.card-tit}
+$\hat y[k+i] \le y_{\max}$
+
+Nível máximo, corrente máxima, temperatura de segurança
+:::
+:::
+
+::: {.sintese .fragment}
+Como $\hat{\mathbf{Y}} = \mathbf{F}x + \mathbf{G}\mathbf{U}$, *todos* viram desigualdades lineares em $\mathbf{U}$.
+:::
+
+## Recortar depois não basta
+
+[Restrições · animação]{.kicker}
+
+::: {.anim-plus style="height: 690px"}
+<canvas class="nova-canvas" data-nova-anim="restricoes" data-loop="false"></canvas>
+:::
+
+::: {.notes}
+Mesma planta, λ = 0,02 (agressivo), u entre 0 e 1,2 e um teto na saída, y ≤ 1,02. (1) Sem limites: resposta boa, mas pede u perto de 3,3, que o atuador não tem. (2) "Jeito errado": resolve sem limites e recorta u: o atuador fica protegido, mas y passa do teto (4,6 % de sobressinal). (3) MPC com os limites dentro da otimização: o plano freia antes, e o pico fica exatamente em 1,02. Ponto central da aula: o MPC é o controlador que trata limites de forma sistemática.
+:::
+
+## Com limites, um problema quadrático
+
+[Restrições · otimização]{.kicker}
+
+::: {.eqx}
+$$
+\begin{aligned}
+\min_{\eq{b}{\mathbf{U}}}\ & \tfrac{1}{2}\,\eq{b}{\mathbf{U}}^\mathsf{T}\mathbf{H}\,\eq{b}{\mathbf{U}} + \mathbf{f}^\mathsf{T}\eq{b}{\mathbf{U}} \\
+\text{sujeito a}\ & \eq{e}{u_{\min} \le \mathbf{U} \le u_{\max}}, \qquad \eq{e}{\mathbf{G}\,\mathbf{U} \le y_{\max} - \mathbf{F}\,x[k]}
+\end{aligned}
+$$
+
+::: {.eqx-defs}
+- [$\mathbf{U}$]{.t-b} plano de controle: as variáveis de decisão
+- [limites]{.t-e} desigualdades lineares em $\mathbf{U}$
+:::
+:::
+
+- Custo quadrático + restrições lineares = **programação quadrática (QP)**
+- Não há mais fórmula fechada, mas o problema é **convexo**: um único mínimo, e algoritmos rápidos e confiáveis o encontram
+- $\mathbf{H}$ e as matrizes dos limites não mudam; a cada amostra só mudam $\mathbf{f}$ e o lado direito (dependem de $x[k]$)
+
+## Como o limite muda o ótimo
+
+[Restrições · geometria]{.kicker}
+
+::: {.anim-plus style="height: 700px"}
+<canvas class="nova-canvas" data-nova-anim="qp-caixa" data-loop="false"></canvas>
+:::
+
+::: {.notes}
+Com N = 2 dá para desenhar J(u₁, u₂): uma tigela, cujas curvas de nível são elipses. O mínimo sem limites (estrela) pede u₁ ≈ 2,6 e u₂ ≈ 3,1. A caixa violeta é a região permitida 0 ≤ u ≤ u máx. Enquanto a caixa contém a estrela, nada muda. Quando ela encolhe, o ótimo (ponto âmbar) é o ponto da caixa que toca a menor elipse: fica na borda, e escorrega por ela. Note que não é simplesmente "recortar" a estrela para dentro da caixa.
+:::
+
+## Quanto tempo para resolver?
+
+[Restrições · tempo real]{.kicker}
+
+::: {.bignum}
+[1 QP]{.n .u} [/]{.sep} [Tₛ]{.n .ref}
+:::
+
+::: {.bignum-leg}
+[um problema de otimização inteiro…]{} […a cada período de amostragem]{}
+:::
+
+- Processo químico: $T_s$ de minutos; sobra tempo
+- Esta aula: $T_s = 0{,}25$ s e 15 variáveis; milissegundos num notebook
+- Conversor de potência: $T_s$ de dezenas de µs; exige QP pequeno, solução explícita ou MPC de conjunto finito
+
+::: {.notes}
+Aqui entra a pesquisa: MPC embarcado no C2000 (ProjetosCCS, ConversoresPotencia). Alternativas quando o tempo aperta: horizonte de controle menor que o de predição, MPC explícito (solução pré-calculada por regiões), solvers dedicados (OSQP, qpOASES, acados).
+:::
+
+# Ajuste
+
+- Ao vivo
+- Uma receita
+- Quando não usar
+
+## MPC ao vivo
+
+[Ajuste · interativo]{.kicker}
+
+::: {style="height: 660px"}
+<canvas class="nova-canvas" data-nova-anim="mpc" data-np="16" data-lambda="0.1" data-umax="1.3" data-loop="false" data-controls="lambda,np,umax"></canvas>
+:::
+
+::: {.notes}
+Mesma planta das animações. Roteiro: (1) λ = 0,01 → agressivo, encosta no limite; λ = 2 → lento. (2) Np = 3 → míope: oscila, porque não "vê" o sobressinal chegando; Np = 30 → suave. (3) u máx = 1,0 → limite ativo por muito tempo, subida mais lenta, mas sem violar. O QP é resolvido no navegador (gradiente projetado acelerado).
+:::
+
+## Uma receita para começar
+
+[Ajuste · receita]{.kicker}
+
+::: {.grade style="--cols: 4"}
+::: {.card .passo .fragment .fade-up data-n="1"}
+[$T_s$]{.card-tit}
+O mesmo critério do controle digital: 5 a 10 amostras no tempo de subida
+:::
+::: {.card .passo .fragment .fade-up data-n="2"}
+[$N$]{.card-tit}
+Cubra o transitório: $N\,T_s$ da ordem do tempo de acomodação
+:::
+::: {.card .passo .fragment .fade-up data-n="3"}
+[$\lambda$]{.card-tit}
+Comece grande e reduza até a resposta ficar rápida sem ficar nervosa
+:::
+::: {.card .passo .fragment .fade-up data-n="4"}
+[Limites]{.card-tit}
+Use os valores **reais** do atuador e da segurança; não "aperte" para afinar
+:::
+:::
+
+::: {.alerta .fragment}
+Teste sempre com o modelo **errado** de propósito (ganho ±20 %, um atraso a mais): é na planta real que o ajuste se prova.
+:::
+
+## Pergunta
+
+::: {.quiz answer="b"}
+Você aumenta o peso $\lambda$ de 0,1 para 5. O que acontece com a resposta?
+
+- Fica mais rápida e com mais sobressinal
+- Fica mais suave e mais lenta
+- Fica instável
+- Nada: λ só muda o custo, não o controle
+:::
+
+::: {.notes}
+λ multiplica o custo das variações de u: o ótimo passa a mexer menos no controle, a resposta fica mais suave e mais lenta. A opção D é uma confusão comum: mudar o custo muda o mínimo, logo muda o plano.
+:::
+
+## Quando o MPC não é a resposta
+
+[Ajuste · bom senso]{.kicker}
+
+::: {.grade style="--cols: 3"}
+::: {.card .neutro}
+[Sem modelo]{.card-tit}
+A previsão é tão boa quanto o modelo. Modelo ruim, plano ruim (ver Aula 1 e o DeePC)
+:::
+::: {.card .neutro .fragment .fade-up}
+[Sem tempo]{.card-tit}
+Se o QP não cabe no período de amostragem, o MPC não roda
+:::
+::: {.card .neutro .fragment .fade-up}
+[Sem necessidade]{.card-tit}
+Uma malha SISO, sem limites ativos, bem servida por um PID: não complique
+:::
+:::
+
+::: {.sintese .fragment}
+O MPC brilha quando há *limites que importam*, *várias variáveis acopladas* ou *um futuro conhecido*.
+:::
+
+# Na prática
+
+- Python
+- MATLAB
+- Resumo
+
+## O MPC em Python
+
+[Prática · código]{.kicker}
+
+```{.python filename="scripts/mpc_dados.py (resumo)" code-line-numbers="|1-2|4-5|7-8|9-10"}
+A, B, C = planta()                      # modelo discreto
+F, G = matrizes_predicao(A, B, C, N)    # Ŷ = F x + G U
+
+x, u_ant = np.zeros(2), 0.0
+for k in range(40):                     # a cada Ts:
+    R = np.ones(N)                      #   referência
+    H, f, _ = custo_quadratico(F, G, x, R, u_ant, lam)
+    U = resolve(H, f, umin=0.0, umax=1.3)   # QP
+    u = U[0]                            #   só o 1º
+    x = A @ x + B * u;  u_ant = u       #   a planta anda
+```
+
+[As funções estão em `scripts/mpc_dados.py`, que também gera os dados das animações desta aula.]{.muted}
+
+## Python ao vivo
+
+[Prática · Pyodide]{.kicker}
+
+::: {.pyrun}
+```python
+import numpy as np
+# planta: y[k+1] = a y[k] + b u[k]
+a, b, N, lam = 0.8, 0.2, 10, 0.5   # mude N e lam
+i = np.arange(N)
+F = a ** (i + 1)
+G = np.tril(b * a ** np.subtract.outer(i, i).clip(0))
+D = np.eye(N) - np.eye(N, k=-1)    # Δu
+M = G.T @ G + lam * D.T @ D        # não muda
+
+y, u_ant, r = 0.0, 0.0, 1.0
+for k in range(12):
+    e = np.zeros(N); e[0] = u_ant
+    # min ||r − F y − G U||² + lam ||D U − e||²
+    U = np.linalg.solve(M, G.T@(r - F*y) + lam*D.T@e)
+    print(f"k={k:2d} y={y:.3f} u={U[0]:.3f}")
+    y, u_ant = a*y + b*U[0], U[0]
+```
+:::
+
+[Experimente $\lambda = 0{,}01$ e $\lambda = 5$; depois $N = 2$.]{.muted}
+
+::: {.notes}
+Roda no navegador (Pyodide); a primeira execução baixa cerca de 10 MB, então execute uma vez antes da aula.
+:::
+
+## MATLAB: Model Predictive Control Toolbox
+
+[Prática · MATLAB]{.kicker}
+
+```{.matlab filename="mpc_aula4.m"}
+Ts = 0.25;
+G  = c2d(tf(1.44, [1 0.6 1.44]), Ts);  % ζ = 0,25, ωn = 1,2
+
+mpcobj = mpc(G, Ts, 15, 15);            % Np = Nc = 15
+mpcobj.Weights.OutputVariables = 1;
+mpcobj.Weights.ManipulatedVariablesRate = sqrt(0.1); % λ = 0,1
+mpcobj.MV.Min = 0;  mpcobj.MV.Max = 1.3;   % limites em u
+mpcobj.OV.Max = 1.02;                      % teto em y
+
+sim(mpcobj, 40, 1)                      % 40 passos, r = 1
+```
+
+[Também há o bloco *MPC Controller* no Simulink e o `mpcDesigner` para ajustar com gráficos.]{.muted}
+
+## Resumo
+
+[Aula 4 · o que levar]{.kicker}
+
+::: {.grade style="--cols: 5; gap: 16px"}
+::: {.card .y .fragment .fade-up style="font-size: 23px"}
+[🔮]{.ico}
+[Prever]{.card-tit}
+$\hat{\mathbf{Y}} = \mathbf{F}x + \mathbf{G}\mathbf{U}$: o modelo transforma um plano num futuro
+:::
+::: {.card .ref .fragment .fade-up style="font-size: 23px"}
+[🎯]{.ico}
+[Avaliar]{.card-tit}
+$J$ = erro até a referência + $\lambda$ × esforço; λ troca precisão por suavidade
+:::
+::: {.card .u .fragment .fade-up style="font-size: 23px"}
+[🧮]{.ico}
+[Otimizar]{.card-tit}
+Sem limites: mínimos quadrados. Com limites: um QP convexo
+:::
+::: {.card .lim .fragment .fade-up style="font-size: 23px"}
+[🚧]{.ico}
+[Respeitar]{.card-tit}
+Limites em $u$, $\Delta u$ e $y$ entram no planejamento, não depois
+:::
+::: {.card .neutro .fragment .fade-up style="font-size: 23px"}
+[🔁]{.ico}
+[Repetir]{.card-tit}
+Aplica só o 1º movimento e replaneja: é isso que fecha a malha
+:::
+:::
+
+## Para aprofundar
+
+:::: {.columns style="font-size: 32px"}
+::: {.column width="50%"}
+**Leituras**
+
+- Camacho e Bordons: a introdução mais acessível, com muitos exemplos [@camacho2007]
+- Wang: MPC com Δu, passo a passo, com MATLAB [@wang2009]
+- Rawlings, Mayne e Diehl: a referência completa (estabilidade, estimação) [@rawlings2017]
+:::
+::: {.column width="50%"}
+**Próximos passos na disciplina**
+
+- Lista: deduzir $\mathbf{F}$ e $\mathbf{G}$ para $N = 4$ e o MPC de 1ª ordem sem limites
+- Laboratório: MPC na planta identificada na Atividade 1
+- Tópicos complementares: DeePC (MPC direto dos dados) e MPC embarcado no C2000
+:::
+::::
+
+## Bibliografia
+
+::: {#refs}
+:::
+
+{{< include _encerramento-rtx.qmd >}}

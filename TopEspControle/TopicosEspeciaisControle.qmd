@@ -37,6 +37,14 @@ discreto, controle preditivo (MPC), identificação de modelos por SINDy e redes
   <h3>Aula 1 · Módulo 1</h3>
   <p>Identificação de sistemas: mínimos quadrados, ARX, PRBS, validação e MQR</p>
 </a>
+<a class="categoria-card" href="Aulas/Aula02ControleDigital.html">
+  <h3>Aula 2 · Módulo 2</h3>
+  <p>Controle digital: amostragem, aliasing, ZOH, transformada Z, Euler e Tustin, PID digital</p>
+</a>
+<a class="categoria-card" href="Aulas/Aula04ControlePreditivo.html">
+  <h3>Aula 4 · Módulo 4</h3>
+  <p>Controle preditivo (MPC) do zero: predição, custo, horizonte deslizante e restrições</p>
+</a>
 </div>
 ```
 

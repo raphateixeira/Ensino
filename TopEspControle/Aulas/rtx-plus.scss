@@ -1,0 +1,357 @@
+/*-- scss:defaults --*/
+
+// =====================================================================
+// rtx-plus — camada local da aula de identificação (versão piloto v2).
+// Somada ao rtx.scss da extensão (theme: [rtx-plus.scss] no documento);
+// não altera _extensions/rtx.
+//
+// Mistura de duas direções visuais:
+//   base clara  ("laboratório"): branco, títulos à esquerda com kicker,
+//                cartões de borda fina, ciano + acento quente;
+//   momentos escuros ("osciloscópio"): divisores de seção, perguntas,
+//                números grandes e as animações novas (classe .escuro).
+//
+// Cor com função (mapa fixo das letras de \eq e .t-x):
+//   a, b  quente  → o que se procura: θ̂, parâmetros, estimativas
+//   c     ciano   → saída medida y (dado)
+//   d     índigo  → entrada u (dado)
+//   e     vermelho→ erro, ruído, resíduo, viés (problema)
+//   f     petróleo→ regressores A, Φ (dados empilhados)
+//   g, h  neutras → rótulos de categoria (caixas, famílias de modelos)
+//
+// Atenção ao parser do Quarto: sempre um espaço depois de ":" nas
+// declarações, senão a exportação das variáveis falha.
+// =====================================================================
+
+$ip-navy: #12355B;
+$ip-cyan: #0E8FB3;
+$ip-indigo: #3346B8;
+$ip-warm: #E8743B;
+$ip-warm2: #B8325A;
+$ip-red: #D23B3B;
+$ip-petrol: #12668A;
+$ip-dark: #0B1E2D;
+
+/*-- scss:rules --*/
+
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap");
+
+:root {
+  --eq-a: #{$ip-warm};
+  --eq-b: #{$ip-warm2};
+  --eq-c: #{$ip-cyan};
+  --eq-d: #{$ip-indigo};
+  --eq-e: #{$ip-red};
+  --eq-f: #{$ip-petrol};
+  --eq-g: #7B4FD0;
+  --eq-h: #2E9C6B;
+  --anim-rose: #{$ip-red};
+  --ip-mono: "JetBrains Mono", "Fira Code", Menlo, monospace;
+  // paleta das animações novas (clara por padrão; .escuro redefine)
+  --ip-bg: #FFFFFF;
+  --ip-ink: #1F2933;
+  --ip-muted: #6B7785;
+  --ip-grid: #D8E3EC;
+  --ip-axis: #8796A5;
+  --ip-frio: #{$ip-cyan};
+  --ip-frio2: #{$ip-indigo};
+  --ip-petro: #{$ip-petrol};
+  --ip-quente: #{$ip-warm};
+  --ip-quente2: #{$ip-warm2};
+  --ip-erro: #{$ip-red};
+  --ip-glow: 0;
+}
+
+// ---------------------------------------------------------------------
+// Títulos: à esquerda, com kicker (rótulo pequeno) acima
+// ---------------------------------------------------------------------
+.reveal .slide h2 {
+  text-align: left;
+  color: $ip-navy;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 30px 0 28px;
+}
+
+.reveal .slide .kicker {
+  position: absolute;
+  top: 30px;
+  left: 80px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--ip-mono);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: $ip-cyan;
+  margin: 0;
+}
+.reveal .slide .kicker::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: $ip-warm;
+}
+
+// ---------------------------------------------------------------------
+// Cartões e grades
+// ---------------------------------------------------------------------
+.reveal .grade {
+  display: grid;
+  gap: 22px;
+  grid-template-columns: repeat(var(--cols, 3), 1fr);
+  align-items: stretch;
+}
+.reveal .grade > div > p:first-child { margin-top: 0; }
+
+.reveal .card {
+  background: #F7FAFC;
+  border: 1px solid #D8E3EC;
+  border-radius: 16px;
+  padding: 18px 24px;
+  box-shadow: 0 6px 18px rgba(18, 53, 91, 0.06);
+  font-size: 28px;
+  line-height: 1.4;
+}
+.reveal .card p { margin: 0.25em 0; }
+.reveal .card ul { margin: 0.2em 0 0 0; }
+.reveal .card .card-tit {
+  display: block;
+  font-family: "Lato", sans-serif;
+  font-weight: 700;
+  font-size: 32px;
+  color: $ip-navy;
+  margin-bottom: 6px;
+}
+.reveal .card.quente { border-top: 5px solid $ip-warm; }
+.reveal .card.frio { border-top: 5px solid $ip-cyan; }
+.reveal .card.neutro { border-top: 5px solid #9AA8B6; }
+
+// número em círculo no canto do cartão (objetivos, passos do algoritmo)
+.reveal .card[data-n] { position: relative; padding-left: 86px; }
+.reveal .card[data-n]::before {
+  content: attr(data-n);
+  position: absolute;
+  left: 22px;
+  top: 18px;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--ip-mono);
+  font-weight: 700;
+  font-size: 22px;
+  color: #FFF;
+  background: $ip-navy;
+}
+.reveal .card.quente[data-n]::before { background: $ip-warm; }
+.reveal .card.frio[data-n]::before { background: $ip-cyan; }
+
+// faixa de branco → preto (caixa branca, cinza, preta)
+.reveal .card.caixa { border-top: 14px solid var(--tom, #FFF); }
+
+// ---------------------------------------------------------------------
+// Alerta (acento quente) e síntese
+// ---------------------------------------------------------------------
+.reveal .alerta {
+  margin-top: 24px;
+  padding: 14px 26px;
+  border-left: 6px solid $ip-warm;
+  background: rgba($ip-warm, 0.09);
+  border-radius: 0 12px 12px 0;
+  font-size: 0.82em;
+}
+.reveal .alerta p { margin: 0; }
+
+// ---------------------------------------------------------------------
+// Mini-sinais em SVG (cartões dos sinais de excitação)
+// ---------------------------------------------------------------------
+.reveal svg.mini { width: 100%; height: 90px; display: block; margin: 4px 0 8px; }
+.reveal svg.mini polyline { fill: none; stroke: $ip-indigo; stroke-width: 2.6; }
+.reveal svg.mini line { stroke: #D8E3EC; stroke-width: 1.5; }
+
+// ---------------------------------------------------------------------
+// Ciclo da identificação (SVG; fragments acendem as etapas)
+// ---------------------------------------------------------------------
+.reveal svg.ciclo { width: 100%; height: 420px; display: block; margin-top: 10px; }
+.reveal svg.ciclo .no rect { fill: #F7FAFC; stroke: #C9D6E2; stroke-width: 2; }
+.reveal svg.ciclo .no text { font-family: "Lato", sans-serif; font-size: 30px; font-weight: 700; fill: $ip-navy; }
+.reveal svg.ciclo .no .sub { font-family: "Roboto", sans-serif; font-size: 19px; font-weight: 400; fill: #6B7785; }
+.reveal svg.ciclo .seta { stroke: #8796A5; stroke-width: 3; fill: none; }
+.reveal svg.ciclo .volta { stroke: $ip-warm; stroke-width: 4; fill: none; stroke-dasharray: 10 8; }
+.reveal svg.ciclo .volta-txt { font-family: "Roboto", sans-serif; font-size: 24px; font-weight: 700; fill: $ip-warm; }
+.reveal svg.ciclo .fragment.visible .no rect,
+.reveal svg.ciclo .no.fragment.visible rect { fill: rgba($ip-cyan, 0.10); stroke: $ip-cyan; }
+
+// ---------------------------------------------------------------------
+// Número grande
+// ---------------------------------------------------------------------
+.reveal .bignum {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 44px;
+  margin: 70px 0 10px;
+}
+.reveal .bignum p { display: contents; }
+.reveal .bignum .n {
+  font-family: "Lato", sans-serif;
+  font-weight: 900;
+  font-size: 180px;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.reveal .bignum .n.menor { font-size: 140px; }
+.reveal .bignum .seta { font-size: 100px; color: #8796A5; }
+.reveal .bignum .frio { color: $ip-cyan; }
+.reveal .bignum .quente { color: $ip-warm; }
+.reveal .bignum-leg p {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+  text-align: center;
+  font-size: 28px;
+  margin: 10px 0 34px;
+}
+.reveal .bignum-leg.um p { grid-template-columns: 1fr; }
+.reveal .bignum-leg .frio { color: $ip-cyan; }
+.reveal .bignum-leg .quente { color: $ip-warm; }
+.reveal .centro { display: block; text-align: center; }
+
+// ---------------------------------------------------------------------
+// Momentos escuros ("osciloscópio")
+//   ## Título {.escuro background-color="#0B1E2D"}
+// Não usar aqui: figuras do matplotlib (multiply), animações de ident.js
+// (leem a paleta clara) e .eqx com .t-x.fragment.
+// ---------------------------------------------------------------------
+$dk-ink: #E6EEF4;
+$dk-muted: #8BA3B8;
+
+.reveal .slides section.escuro {
+  --ip-bg: #{$ip-dark};
+  --ip-ink: #{$dk-ink};
+  --ip-muted: #{$dk-muted};
+  --ip-grid: #1C3A50;
+  --ip-axis: #4F6E86;
+  --ip-frio: #3FD0E8;
+  --ip-frio2: #8FA6FF;
+  --ip-petro: #5FB8D8;
+  --ip-quente: #FFB547;
+  --ip-quente2: #FF7A8A;
+  --ip-erro: #FF6B5E;
+  --ip-glow: 1;
+  --eq-a: #FFB547; --eq-b: #FF7A8A; --eq-c: #3FD0E8; --eq-d: #8FA6FF;
+  --eq-e: #FF6B5E; --eq-f: #5FB8D8; --eq-g: #B79CFF; --eq-h: #5CD69B;
+  background-color: $ip-dark !important;
+  background-image:
+    linear-gradient(rgba(63, 208, 232, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(63, 208, 232, 0.05) 1px, transparent 1px);
+  background-size: 80px 80px;
+  color: $dk-ink;
+
+  h2 { color: #F2F7FA; }
+  p, li { color: $dk-ink; }
+  strong { color: #FFFFFF; }
+  .kicker { color: #3FD0E8; }
+  .kicker::before { background: #FFB547; }
+  .muted, .muted p { color: $dk-muted !important; }
+  code:not(pre code) { background: #10283B !important; color: #FFB547 !important; }
+  img { mix-blend-mode: normal; }
+  .bignum .frio, .bignum-leg .frio { color: #3FD0E8; }
+  .bignum .quente, .bignum-leg .quente { color: #FFB547; }
+  .bignum .seta { color: #4F6E86; }
+  .alerta { background: rgba(255, 181, 71, 0.10); border-left-color: #FFB547; }
+  .card { background: #10283B; border-color: #1F4057; box-shadow: none; }
+  .card .card-tit { color: #F2F7FA; }
+}
+
+// pergunta provocativa: texto grande no meio do slide escuro
+.reveal .slides section.pergunta {
+  display: flex !important;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 160px 40px;
+}
+.reveal .slides section.pergunta h2 { display: none; }
+.reveal .slides section.pergunta .q {
+  font-family: "Lato", sans-serif;
+  font-weight: 800;
+  font-size: 84px;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  color: #F2F7FA;
+}
+.reveal .slides section.pergunta .q em { font-style: normal; color: #FFB547; }
+.reveal .slides section.pergunta .q-sub { font-size: 32px; color: $dk-muted; margin-top: 28px; }
+.reveal .slides section.pergunta .kicker { position: static; margin-bottom: 26px; }
+
+// ---------------------------------------------------------------------
+// Divisores de seção: escuros, título à esquerda com barra quente
+// ---------------------------------------------------------------------
+.reveal .slides section.title-slide.level1 {
+  background: linear-gradient(120deg, #{$ip-dark} 0%, #12355B 100%) !important;
+}
+.reveal .slides section.title-slide.level1 h1 {
+  color: #FFFFFF;
+  justify-content: flex-start;
+  padding: 0 140px 0 120px;
+  font-weight: 800;
+  font-size: 84px;
+  white-space: normal;
+  line-height: 1.1;
+  text-align: left;
+  gap: 56px;
+}
+.reveal .slides section.title-slide.level1 h1::before { flex: 0 0 14px; height: 120px; background: #FFB547; border-radius: 7px; }
+.reveal .slides section.title-slide.level1 h1::after { display: none; }
+.reveal .slides section.title-slide.level1 .nova-secnum { text-align: left; padding-left: 190px; color: #3FD0E8; font-family: var(--ip-mono); }
+.reveal .slides section.title-slide.level1 > ul { justify-content: flex-start; padding-left: 190px; margin-left: 0; }
+.reveal .slides section.title-slide.level1 > ul li { color: #A9C4DA !important; font-style: normal; font-family: "Roboto", sans-serif; font-size: 28px; }
+.reveal .slides section.title-slide.level1 > ul li::before { color: #FFB547 !important; background: #FFB547 !important; }
+
+// ---------------------------------------------------------------------
+// Animações novas (ident-plus.js): moldura e botão "repetir"
+// ---------------------------------------------------------------------
+.reveal .anim-plus { position: relative; }
+.reveal .anim-plus canvas.nova-canvas { width: 100%; height: 100%; display: block; }
+.reveal .ip-replay {
+  position: absolute;
+  right: 0;
+  top: -52px;
+  z-index: 5;
+  font-family: var(--ip-mono);
+  font-size: 17px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: #8796A5;
+  cursor: pointer;
+  opacity: 0.75;
+}
+.reveal .ip-replay:hover { opacity: 1; color: #E8743B; }
+.reveal .escuro .ip-replay { color: #8BA3B8; }
+.reveal .escuro .ip-replay:hover { color: #FFB547; }
+
+// ---------------------------------------------------------------------
+// Resumo: cartões com o "ícone" de cada bloco
+// ---------------------------------------------------------------------
+.reveal .resumo .card { font-size: 25px; }
+.reveal .resumo .card .card-tit { font-size: 28px; }
+.reveal .grade.cinco .card { font-size: 24px; padding: 16px 18px; }
+.reveal .grade.cinco .card .card-tit { font-size: 28px; }
+.reveal .resumo .card .ico {
+  font-family: var(--ip-mono);
+  font-weight: 700;
+  font-size: 1.5em;
+  color: $ip-warm;
+  display: block;
+  margin-bottom: 4px;
+}
+
+// o parágrafo que só contém o kicker não ocupa espaço no fluxo
+.reveal .slide p:has(> .kicker:only-child) { margin: 0; height: 0; }

@@ -57,6 +57,10 @@ conforme a [Resolução 002/2026 – FEE/CAMTUC](https://drive.google.com/file/d
   <h3>Aula 6</h3>
   <p>Circuitos trifásicos</p>
 </a>
+<a class="categoria-card" href="Notas/Aula07CorrecaoFatorPotencia.html">
+  <h3>Aula 7</h3>
+  <p>Correção do fator de potência</p>
+</a>
 <a class="categoria-card categoria-card--verde" href="Listas/ListaExercicios01.html">
   <h3>Lista de exercícios 1</h3>
   <p>Capítulo 9 (em edição)</p>

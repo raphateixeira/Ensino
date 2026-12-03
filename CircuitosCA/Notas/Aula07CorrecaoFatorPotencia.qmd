@@ -1,0 +1,573 @@
+---
+title: "Correção do Fator de Potência"
+subtitle: "Circuitos Elétricos II · Aula 7"
+author: "Prof. Dr. Raphael Teixeira"
+institute: "Universidade Federal do Pará"
+format: rtx-revealjs
+engine: knitr
+csl: ../apa.csl
+link-citations: true
+resources:
+  - "anims/*"
+---
+
+```{r setup, include=FALSE}
+# Habilita circuitikz (triângulo de potências) nos chunks
+# {tikz} desta aula.
+knitr::opts_chunk$set(engine.opts = list(
+  extra.preamble = c("\\usepackage{circuitikz}"),
+  classoption = "tikz,multi=circuitikz"
+))
+```
+
+## Ao final desta aula, você será capaz de {.no-crumb}
+
+::: {.big}
+1. **Deduzir** o reativo fornecido por um capacitor
+2. **Dimensionar** o capacitor que leva uma carga de fp$_1$ a fp$_2$
+3. **Ler** a correção nos fasores de corrente e no triângulo de potências
+4. **Resolver** problemas de correção em circuitos monofásicos
+5. **Decidir** até onde corrigir e onde instalar o banco
+:::
+
+::: {.notes}
+Aula de ~100 min, sequência direta da Aula 5 (potência complexa). Revisão (5) · ideia física: fasores (20) · método e exemplos (40) · prática: onde instalar, cuidados, harmônicos (15) · síntese (5).
+:::
+
+# Revisão
+
+- Triângulo de potências
+- Atrasado × adiantado
+
+## Revisão: triângulo de potências (Aula 5)
+
+:::: {.columns}
+::: {.column width="45%"}
+```{tikz}
+%| echo: false
+%| fig-align: center
+%| fig-width: 6
+%| out-width: "90%"
+\input{imgs/tikz/TrianguloPotencias.tikz}
+```
+:::
+::: {.column width="55%"}
+::: {.eqx}
+$$
+\mathbf{S} = \eq{a}{P} + j\,\eq{b}{Q}
+$$
+
+::: {.eqx-defs}
+- [$P$]{.t-a} **ativa** (W) $= S\cos\theta$: vira trabalho e calor
+- [$Q$]{.t-b} **reativa** (var) $= S\sin\theta$: vai e volta a cada meio ciclo
+- [$\theta$]{.t-c} ângulo da impedância: $\text{fp} = P/S = \cos\theta$
+:::
+:::
+:::
+::::
+
+::: {.takeaway .fragment}
+fp **atrasado**: $Q > 0$ (indutivo). fp **adiantado**: $Q < 0$ (capacitivo).
+:::
+
+## Atrasado × adiantado: por quê?
+
+[**Atrasado** e **adiantado** dizem onde está a **corrente** em relação à **tensão**.]{.lead}
+
+:::: {.columns}
+::: {.column width="50%"}
+#### Indutor: $\;v = L\,\dfrac{di}{dt}$
+
+::: {.eqx}
+$$
+\mathbf{I} = \frac{\mathbf{V}}{j\omega L} = \frac{V}{\omega L}\,\eq{b}{\angle -90°}
+$$
+:::
+
+[Corrente **atrasada** $90°$]{.t-b}
+:::
+::: {.column width="50%"}
+#### Capacitor: $\;i = C\,\dfrac{dv}{dt}$
+
+::: {.eqx}
+$$
+\mathbf{I} = j\omega C\,\mathbf{V} = \omega C V\,\eq{e}{\angle +90°}
+$$
+:::
+
+[Corrente **adiantada** $90°$]{.t-e}
+:::
+::::
+
+::: {.takeaway .fragment}
+Carga RL: $\theta > 0$, $\mathbf{I}$ atrasa $\theta$ e $Q > 0$.
+:::
+
+::: {.notes}
+Derivação: v = L di/dt vira V = jωL·I no domínio fasorial; i = C dv/dt vira I = jωC·V. Como j = 1∠90°, multiplicar por j adianta 90° e dividir por j atrasa 90°. Intuição: no indutor a corrente só cresce depois que a tensão é aplicada; no capacitor a corrente é máxima quando v varia mais rápido, antes do pico de v. Carga RL: Z = R + jωL = |Z|∠θ com θ > 0, I = V/Z atrasa θ, Q = S sen θ > 0. Carga RC: θ < 0, corrente adiantada, Q < 0. A animação "fasores-rlc" da Aula 5 mostra os três casos girando.
+:::
+
+# A ideia: fornecer o reativo no local
+
+- Capacitor em paralelo
+- Fasores de corrente
+- Por que não em série?
+
+## Capacitor em paralelo com a carga
+
+:::: {.columns}
+::: {.column width="62%"}
+![](imgs/Fig11p27CorrecaoFP.png){width="100%"}
+
+[(a) carga indutiva original; (b) com capacitor em paralelo [@alexander2013fundamentos].]{.muted .smaller}
+:::
+::: {.column width="38%"}
+::: {.eqx}
+$$
+\eq{f}{\mathbf{I}} = \eq{b}{\mathbf{I}_L} + \eq{e}{\mathbf{I}_C}
+$$
+:::
+
+- [$\mathbf{I}_L$]{.t-b}: **não muda** (mesma tensão)
+- [$\mathbf{I}_C$]{.t-e}: adiantada $90°$ de $\mathbf{V}$
+- [$\mathbf{I}$]{.t-f}: o que a **rede** fornece
+:::
+::::
+
+::: {.notes}
+Física: em cada quarto de ciclo, a energia que o indutor devolve é absorvida pelo capacitor e vice-versa. O reativo circula na malha capacitor-carga, que é curta, em vez de percorrer toda a rede desde o gerador.
+:::
+
+## Diagrama fasorial
+
+:::: {.columns}
+::: {.column width="55%"}
+![](imgs/Fig11p28FasoresCorrecao.png){width="100%"}
+:::
+::: {.column width="45%"}
+- [$\mathbf{I}_L$]{.t-b} atrasada de $\theta_1$ em relação a $\mathbf{V}$
+- [$\mathbf{I}_C$]{.t-e} **vertical**: só cancela a parte atrasada de $\mathbf{I}_L$
+- A parte em fase com $\mathbf{V}$ (ativa) **não muda**
+- [$\mathbf{I}$]{.t-f} mais curta e mais perto de $\mathbf{V}$: $\theta_2 < \theta_1$
+:::
+::::
+
+::: {.notes}
+Indutor e capacitor trocam energia entre si; a rede só entrega P. Se I_C for grande demais, a ponta de I passa para cima do eixo de V: corrente adiantada (sobrecorreção). O tracejado da figura mostra I_C deslocado para a origem.
+:::
+
+## Fasores de corrente ao vivo
+
+::: {style="height: 640px"}
+<canvas class="nova-canvas" data-nova-anim="fasores-correcao" data-p="10000" data-v="220" data-fp1="0.7" data-c="379" data-cmax="800" data-controls="c"></canvas>
+:::
+
+::: {.notes}
+Carga do Exemplo 2 (10 kW, 0,7, 220 V); I_s é a corrente I da figura do livro. Com C = 379 μF o fp vai a 0,95. Mova o slider: C = 0 (nada muda), C ≈ 559 μF (fp unitário: I_s mínima, em fase com V), C = 800 μF (sobrecorreção: I_s volta a crescer, agora adiantada). A projeção de I_s sobre V (parte ativa) nunca muda.
+:::
+
+## Por que em paralelo, e não em série?
+
+:::: {.columns}
+::: {.column width="50%"}
+::: {.callout-tip title="Paralelo"}
+- a carga continua sob a **mesma tensão** nominal
+- $P$ e $\mathbf{I}_L$ da carga não mudam
+- o capacitor pode ser ligado e desligado sem interromper a carga
+:::
+:::
+::: {.column width="50%"}
+::: {.callout-warning title="Série"}
+- a tensão na carga **muda** (divisor de tensão)
+- a corrente do capacitor é a da carga: ele precisa suportar a corrente total
+- risco de **ressonância série** com a indutância da carga
+:::
+:::
+::::
+
+[Capacitores em série aparecem em linhas de transmissão longas, mas com outro objetivo: compensar a reatância da linha.]{.muted .smaller}
+
+# O método
+
+- Reativo necessário
+- Reativo de um capacitor
+- Triângulo ao vivo
+- Exemplos 1 e 2
+- Tabela prática
+
+## Quanto reativo o capacitor deve fornecer
+
+::: {.eqx .deriv style="--deriv-lhs: 120px; --deriv-rhs: 780px;"}
+::: {.step}
+[$Q_1$]{.lhs} [$= P\tan\theta_1$]{.rhs} [reativo antes, $\theta_1 = \arccos \text{fp}_1$]{.why}
+:::
+::: {.step .fragment}
+[$Q_2$]{.lhs} [$= P\tan\theta_2$]{.rhs} [reativo desejado, **mesmo** $P$]{.why}
+:::
+::: {.step .fragment}
+[$Q_C$]{.lhs} [$= Q_1-Q_2 = \eq{e}{P\,(\tan\theta_1-\tan\theta_2)}$]{.rhs} [o capacitor fornece a diferença]{.why}
+:::
+:::
+
+::: {.takeaway .fragment}
+O capacitor **não altera $P$**: ele encurta o cateto $Q$ e, com ele, a hipotenusa $S$ e a corrente.
+:::
+
+::: {.notes}
+Q = P tan θ sai direto do triângulo de potências: tan θ = Q/P. Falta saber quanto reativo um capacitor de capacitância C fornece: próximo slide.
+:::
+
+## Reativo fornecido por um capacitor
+
+[Capacitor $C$ sob a tensão fasorial (eficaz) $\mathbf{V} = V_{rms}\angle 0°$:]{.muted}
+
+::: {.eqx .deriv style="--deriv-lhs: 120px; --deriv-rhs: 760px;"}
+::: {.step}
+[$\mathbf{Z}_C$]{.lhs} [$= \dfrac{1}{j\omega C} = -j\,\eq{d}{X_C}, \quad \eq{d}{X_C = \dfrac{1}{\omega C}}$]{.rhs} [impedância do capacitor (Aula 2)]{.why}
+:::
+::: {.step .fragment}
+[$\mathbf{I}_C$]{.lhs} [$= \dfrac{\mathbf{V}}{\mathbf{Z}_C} = j\omega C\,V_{rms}$]{.rhs} [adiantada $90°$ de $\mathbf{V}$]{.why}
+:::
+::: {.step .fragment}
+[$\mathbf{S}_C$]{.lhs} [$= \mathbf{V}\,\mathbf{I}_C^{*} = V_{rms}\,(-j\omega C\,V_{rms})$]{.rhs} [potência complexa (Aula 5)]{.why}
+:::
+::: {.step .fragment}
+[$\mathbf{S}_C$]{.lhs} [$= 0 - j\,\omega C\,V_{rms}^2$]{.rhs} [$P = 0$: o capacitor não consome energia]{.why}
+:::
+::: {.step .fragment}
+[$Q_C$]{.lhs} [$= \eq{e}{\omega C\,V_{rms}^2 = \dfrac{V_{rms}^2}{X_C}}$]{.rhs} [absorve $-Q_C$, isto é, **fornece** $Q_C$]{.why}
+:::
+:::
+
+::: {.notes}
+Q_C ∝ V²: o mesmo capacitor fornece (220/127)² ≈ 3× mais reativo em 220 V do que em 127 V. Conferência pela corrente: |I_C| = V/X_C, e Q = X_C·I_C² = X_C·(V/X_C)² = V²/X_C. O resultado não depende da fase de V: com V = V∠θv, V·V* = V² do mesmo jeito. Consequência prática: capacitor é especificado em kvar numa tensão nominal; ligado em tensão menor, fornece menos reativo.
+:::
+
+## Capacitância necessária
+
+::: {.eqx .deriv style="--deriv-lhs: 260px; --deriv-rhs: 640px;"}
+::: {.step}
+[$\eq{e}{\omega C\,V_{rms}^2}$]{.lhs} [$= \eq{e}{P\,(\tan\theta_1-\tan\theta_2)}$]{.rhs} [o que o capacitor fornece = o que falta]{.why}
+:::
+:::
+
+::: {.callout-definition .fragment title="Capacitor de correção"}
+$$
+C = \eq{a}{\frac{P\,(\tan\theta_1-\tan\theta_2)}{\omega\,V_{rms}^2}} = \frac{Q_C}{\omega\,V_{rms}^2}
+$$
+:::
+
+::: {.notes}
+Sinal: na convenção da Aula 5, o capacitor absorve Q negativo (fornece reativo); aqui Q_C é o módulo do reativo fornecido. Se a carga fosse capacitiva (raro), a correção seria com indutor, com a mesma fórmula e os sinais trocados.
+:::
+
+## Exemplo 1: carga de 4 kW
+
+[Ligada a uma rede de 120 V (rms), 60 Hz, uma carga absorve 4 kW com fp 0,8 atrasado. Determine a capacitância necessária para elevar o fp a 0,95.]{.muted}
+
+::: {.eqx .deriv style="--deriv-lhs: 100px; --deriv-rhs: 780px;"}
+::: {.step}
+[$Q_1$]{.lhs} [$= S_1\sin\theta_1 = 5000 \cdot 0{,}6 = 3000\ \text{var}$]{.rhs} [$\theta_1 = 36{,}87°$, $S_1 = 4000/0{,}8 = 5000$ VA]{.why}
+:::
+::: {.step .fragment}
+[$Q_2$]{.lhs} [$= S_2\sin\theta_2 = 1314{,}7\ \text{var}$]{.rhs} [$\theta_2 = 18{,}19°$, $S_2 = 4000/0{,}95 = 4210{,}5$ VA]{.why}
+:::
+::: {.step .fragment}
+[$Q_C$]{.lhs} [$= 3000 - 1314{,}7 = \eq{e}{1685{,}3\ \text{var}}$]{.rhs} [$Q_1 - Q_2$]{.why}
+:::
+::: {.step .fragment}
+[$C$]{.lhs} [$= \dfrac{1685{,}3}{2\pi \cdot 60 \cdot 120^2} = \eq{a}{310{,}4\ \mu\text{F}}$]{.rhs} [$Q_C/(\omega V_{rms}^2)$]{.why}
+:::
+:::
+
+::: {.takeaway .fragment}
+Corrente da rede: $41{,}7 \to 35{,}1$ A (**−16 %**), com os mesmos 4 kW.
+:::
+
+::: {.notes}
+O livro arredonda para 310,5 μF. Pela tabela de k: 4 kW × 0,421 = 1,68 kvar. Correntes: 5000/120 e 4210,5/120. Perdas na linha caem para (0,8/0,95)² = 71 %.
+:::
+
+## Triângulo de potências ao vivo
+
+::: {style="height: 640px"}
+<canvas class="nova-canvas" data-nova-anim="correcao-fp" data-controls="fp1,fp2" data-p="4000" data-v="120" data-fp1="0.8" data-fp2="0.95"></canvas>
+:::
+
+::: {.notes}
+Mesmos valores do Exemplo 1 (C ≈ 310 μF). Varie fp2 de 0,92 a 1,00 e observe que o capacitor cresce bem mais rápido que a corrente cai: gancho para "até onde corrigir".
+:::
+
+## Exemplo 2: carga de 10 kW
+
+[Carga de $P = 10$ kW, fp$_1 = 0{,}70$ atrasado, $V_{rms} = 220$ V, $f = 60$ Hz. Corrigir para fp$_2 = 0{,}95$ atrasado.]{.muted}
+
+::: {.eqx .deriv style="--deriv-lhs: 100px; --deriv-rhs: 780px;"}
+::: {.step}
+[$Q_1$]{.lhs} [$= 10\,000\tan 45{,}6° = 10\,202\ \text{var}$]{.rhs} [$S_1 = 14{,}29$ kVA]{.why}
+:::
+::: {.step .fragment}
+[$Q_2$]{.lhs} [$= 10\,000\tan 18{,}2° = 3\,287\ \text{var}$]{.rhs} [$S_2 = 10{,}53$ kVA]{.why}
+:::
+::: {.step .fragment}
+[$Q_C$]{.lhs} [$= 10\,202 - 3\,287 = \eq{e}{6\,915\ \text{var}}$]{.rhs} [$\approx 6{,}9$ kvar]{.why}
+:::
+::: {.step .fragment}
+[$C$]{.lhs} [$= \dfrac{6\,915}{(2\pi\cdot 60)(220)^2} = \eq{a}{379\ \mu\text{F}}$]{.rhs} [$Q_C/(\omega V_{rms}^2)$]{.why}
+:::
+:::
+
+::: {.takeaway .fragment}
+Corrente: $64{,}9 \to 47{,}8$ A (**−26 %**); perdas na linha **−46 %**.
+:::
+
+::: {.notes}
+Perdas: (0,70/0,95)² = 0,54. Na prática compra-se o capacitor comercial mais próximo em kvar (por exemplo 7,5 kvar a 220 V), não em μF.
+:::
+
+## Tabela prática: $\;k = \tan\theta_1 - \tan\theta_2$
+
+:::: {.columns}
+::: {.column width="55%"}
+| fp$_1$ | 0,92 | 0,95 | 1,00 |
+|:--:|:--:|:--:|:--:|
+| 0,60 | 0,907 | 1,005 | 1,333 |
+| 0,70 | 0,594 | 0,692 | 1,020 |
+| 0,75 | 0,456 | 0,553 | 0,882 |
+| 0,80 | 0,324 | 0,421 | 0,750 |
+| 0,85 | 0,194 | 0,291 | 0,620 |
+
+: {tbl-colwidths="[22,26,26,26]"}
+:::
+::: {.column width="45%"}
+::: {.eqx}
+$$
+\eq{e}{Q_C\,[\text{kvar}]} = \eq{a}{P\,[\text{kW]}} \times \eq{b}{k}
+$$
+:::
+
+Colunas: fp$_2$ desejado. Tabela de $k$ + catálogo de capacitores em **kvar**: é assim que se dimensiona na prática.
+
+[Exemplo 1: $4 \times 0{,}421 = 1{,}68$ kvar. Exemplo 2: $10 \times 0{,}692 = 6{,}9$ kvar.]{.muted}
+:::
+::::
+
+::: {.notes}
+Peça para a turma conferir uma linha: fp1 = 0,8 → tan θ1 = 0,75; fp2 = 0,95 → tan θ2 = 0,329; k = 0,421.
+:::
+
+# Até onde corrigir?
+
+- Retorno decrescente
+- Sobrecorreção
+- Liberando capacidade
+
+## Retorno decrescente
+
+::: {style="height: 640px"}
+<canvas class="nova-canvas" data-nova-anim="fp-retorno" data-controls="fp1,fp2" data-fp1="0.7" data-fp2="0.95"></canvas>
+:::
+
+::: {.notes}
+Com fp1 = 0,70: ir até 0,95 exige 68 % do banco que levaria a fp = 1; os 32 % restantes reduzem a corrente em menos de 4 pontos percentuais. A curva da corrente fica plana perto de fp = 1 (derivada de cos θ é nula em θ = 0). Por isso se corrige para 0,92–0,96.
+:::
+
+## Sobrecorreção
+
+::: {.lead}
+Capacitor **maior** que o necessário para fp $= 1$ inverte o problema: a instalação passa a ser **capacitiva**.
+:::
+
+:::: {.columns .fragment}
+::: {.column width="50%"}
+- a corrente da rede **volta a crescer** (agora adiantada)
+- a tensão **sobe** em carga leve (efeito Ferranti local)
+- excedente **capacitivo** também é faturado
+- motores com capacitor próprio podem **autoexcitar** ao serem desligados
+:::
+::: {.column width="50%"}
+::: {.callout-tip title="Regras de bolso"}
+- fp alvo entre **0,92 e 0,96**
+- carga variável $\Rightarrow$ banco **automático** em estágios
+- capacitor junto ao motor: $Q_C \le 0{,}9\,Q_{\text{vazio}}$ do motor
+:::
+:::
+::::
+
+## Verificação
+
+::: {.quiz answer="b"}
+A carga do Exemplo 2 (10 kW, fp 0,70, 220 V) recebe por engano um capacitor de 750 μF. O fator de potência visto pela rede fica:
+
+- 0,95 atrasado
+- cerca de 0,95 adiantado
+- 1,00, porque capacitor a mais não muda nada
+- 0,70 adiantado
+:::
+
+::: {.notes}
+I_C = 377·750e-6·220 = 62,2 A; I_L: 45,5 A ativa, 46,4 A reativa atrasada. Sobra 15,8 A adiantada: fp = 45,5/√(45,5² + 15,8²) ≈ 0,94 adiantado. Confira no slider dos fasores.
+:::
+
+## Exemplo 3: liberando capacidade do transformador
+
+[Um transformador de 75 kVA alimenta uma carga de 60 kW com fp 0,75 atrasado.]{.muted}
+
+:::: {.columns}
+::: {.column width="50%"}
+::: {.eqx .deriv style="--deriv-lhs: 70px; --deriv-rhs: 560px;"}
+::: {.step}
+[$S_1$]{.lhs} [$= 60/0{,}75 = \eq{e}{80\ \text{kVA}}$ (sobrecarga!)]{.rhs}
+:::
+::: {.step .fragment}
+[$S_2$]{.lhs} [$= 60/0{,}95 = 63{,}2\ \text{kVA}$]{.rhs}
+:::
+::: {.step .fragment}
+[$Q_C$]{.lhs} [$= 60 \times 0{,}553 = 33{,}2\ \text{kvar}$]{.rhs}
+:::
+:::
+:::
+::: {.column width="50%"}
+::: {.callout-insight .fragment title="Sem trocar o transformador"}
+Com fp 0,95, os 75 kVA comportam até $75 \times 0{,}95 = 71{,}25$ kW: **+11 kW** de carga nova, só com capacitores.
+:::
+:::
+::::
+
+::: {.takeaway .fragment}
+Um banco de capacitores costuma custar **muito menos** que um transformador maior.
+:::
+
+# Na prática
+
+- Onde instalar
+- Banco automático
+- Harmônicos e ressonância
+- Além do cosseno
+
+## Onde instalar o banco
+
+| Instalação | Vantagem | Limitação |
+|:--|:--|:--|
+| **Individual** (no terminal do motor) | alivia toda a fiação até a carga; liga e desliga junto com ela | muitos capacitores pequenos; cuidado com autoexcitação |
+| **Por grupo** (no quadro de um setor) | menos unidades, alivia os alimentadores | os circuitos terminais seguem carregados |
+| **Central** (na entrada, geralmente automática) | menor custo por kvar; acompanha a carga total | não alivia a fiação interna |
+
+: {tbl-colwidths="[28,38,34]"}
+
+::: {.takeaway .fragment}
+Grandes motores com carga constante: **individual**. Muitas cargas pequenas e variáveis: **central automática**.
+:::
+
+## Banco automático
+
+:::: {.columns}
+::: {.column width="50%"}
+- Um **controlador de fp** mede tensão e corrente na entrada
+- Liga e desliga **estágios** de capacitores (ex.: 5 + 10 + 20 + 20 kvar) por contatores ou tiristores
+- Mantém o fp numa faixa (ex.: 0,92 a 0,98) ao longo do dia
+- Resistores de **descarga** em cada estágio antes de religar
+:::
+::: {.column width="50%"}
+::: {.callout-note title="Compensadores dinâmicos"}
+Cargas que variam muito rápido (solda, fornos a arco) usam compensadores eletrônicos: **SVC** (reator controlado a tiristor + capacitores) e **STATCOM** (inversor fonte de tensão). Em geração, o **compensador síncrono** (máquina síncrona sobre-excitada a vazio) também fornece reativo.
+:::
+:::
+::::
+
+::: {.notes}
+Gancho para Eletrônica de Potência: o STATCOM é um VSI conectado à rede controlando a corrente em quadratura com a tensão.
+:::
+
+## Harmônicos e ressonância
+
+:::: {.columns}
+::: {.column width="48%"}
+::: {.eqx}
+$$
+\eq{e}{h_r} \approx \sqrt{\frac{\eq{a}{S_{cc}}}{\eq{b}{Q_C}}}
+$$
+
+::: {.eqx-defs}
+- [$h_r$]{.t-e} ordem harmônica da ressonância
+- [$S_{cc}$]{.t-a} potência de curto no ponto
+- [$Q_C$]{.t-b} banco maior ⇒ $h_r$ **menor**
+:::
+:::
+:::
+::: {.column width="52%"}
+::: {.callout-warning .fragment title="Banco + rede = ressonância paralela"}
+$h_r$ perto de 5, 7, 11… (retificadores, inversores) **amplifica** os harmônicos: capacitores queimam, fusíveis abrem.
+
+Solução: **indutores de dessintonia** em cada estágio.
+:::
+:::
+::::
+
+::: {.notes}
+O capacitor do banco e a indutância da rede (transformador + linha) formam um circuito ressonante paralelo visto pelas cargas não lineares, que injetam correntes harmônicas.
+:::
+
+## Além do cosseno: fp com harmônicos
+
+::: {.eqx .deriv style="--deriv-lhs: 120px; --deriv-rhs: 760px;"}
+::: {.step}
+[$\text{fp}$]{.lhs} [$= \dfrac{P}{V_{rms} I_{rms}}$]{.rhs} [definição geral (vale sempre)]{.why}
+:::
+::: {.step .fragment}
+[$\text{fp}$]{.lhs} [$= \eq{d}{\dfrac{I_{1,rms}}{I_{rms}}} \cdot \eq{b}{\cos\varphi_1} = \dfrac{\cos\varphi_1}{\sqrt{1 + \text{THD}_i^2}}$]{.rhs} [tensão senoidal, corrente distorcida]{.why}
+:::
+:::
+
+:::: {.columns .fragment}
+::: {.column width="50%"}
+- [$\cos\varphi_1$]{.t-b}: fator de **deslocamento**; o capacitor corrige este
+- [$I_1/I$]{.t-d}: fator de **distorção**; o capacitor **não** corrige este
+:::
+::: {.column width="50%"}
+::: {.callout-insight title="Exemplo"}
+Retificador com filtro capacitivo: $\cos\varphi_1 \approx 1$, mas $\text{THD}_i \approx 100\,\%$ ⇒ fp $\approx 0{,}7$. Correção: **PFC ativo**.
+:::
+:::
+::::
+
+::: {.notes}
+Tudo o que fizemos na aula pressupõe regime senoidal (Aula 5). Com cargas eletrônicas, o fp tem duas parcelas e só a de deslocamento é corrigível com capacitores. Tema de Eletrônica de Potência.
+:::
+
+# Síntese
+
+## Resumo
+
+| Pergunta | Resposta |
+|:--|:--|
+| Por que corrigir? | mesma $P$ com menos corrente: perdas $\propto 1/\text{fp}^2$, capacidade liberada, sem multa |
+| Como? | capacitor em **paralelo**, fornecendo $Q_C$ localmente |
+| Quanto reativo? | $Q_C = P\,(\tan\theta_1 - \tan\theta_2) = P\,k$ |
+| Que capacitor? | $C = Q_C/(\omega V_{rms}^2)$ |
+| Até onde? | 0,92 a 0,96 atrasado; nunca capacitivo |
+| Onde? | individual, por grupo ou central automático |
+| Cuidados | ressonância com harmônicos, autoexcitação, fp de distorção |
+
+: {tbl-colwidths="[24,76]"}
+
+## Exercícios
+
+1. Carga de 5 kW, fp 0,60 atrasado, 127 V, 60 Hz: capacitor para fp 0,92 e correntes antes e depois.
+2. Cargas em paralelo (220 V, 60 Hz): 4 kW com fp 0,8 e 6 kVA com fp 0,6, ambos atrasados. Fp do conjunto e capacitor para 0,95.
+3. Carga de 2 kVA com fp 0,70 atrasado em 220 V, 60 Hz, recebe um capacitor de 50 μF em paralelo. Qual o novo fp?
+4. No Exemplo 2, que capacitor leva a fp 0,95 **adiantado**? Por que é pior?
+5. Transformador de 150 kVA, carga de 120 kW com fp 0,72: menor $Q_C$ que elimina a sobrecarga; kW novos que cabem com fp 0,96.
+
+## Referências {.nova-refs-slide .no-cites}
+
+[Leitura: @alexander2013fundamentos, cap. 11; @dorf2016introducao, cap. 11; @boylestad2018, cap. 19.]{.muted}
+
+::: {#refs}
+:::
+
+<script src="anims/nova-anim.js"></script>
+<script src="anims/potencia.js"></script>
+<script src="anims/correcao.js"></script>
+
+{{< include _encerramento-rtx.qmd >}}

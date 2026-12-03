@@ -1,0 +1,312 @@
+/*-- scss:defaults --*/
+
+// =====================================================================
+// Tema "Quadriculado" — Aula 2, Controle digital.
+// Somado ao rtx.scss da extensão (theme: [digital-tema.scss] no documento);
+// não altera _extensions/rtx.
+//
+// Visual: caderno de engenharia. Papel quadriculado, IBM Plex (Condensed
+// nos títulos, Mono nos rótulos), cartões retos com sombra deslocada. O
+// motivo é o sinal amostrado: "pirulitos" laranja sob os títulos e uma
+// senoide com amostras e escada (ZOH) nos divisores de seção.
+//
+// Cor com função (letras de \eq, .t-x e das animações):
+//   a  azul      tempo contínuo: t, s, y(t), G(s)
+//   b  laranja   tempo discreto: k, z, amostras y[k], G(z)
+//   c  violeta   amostragem e conversão: Ts, A/D, D/A, ZOH
+//   d  verde     controlador C
+//   e  petróleo  planta (saída da planta nas animações)
+//   f  carmim    ALARME: instabilidade, aliasing, saturação (só isso)
+//   g  marinho   neutro escuro
+//   h  ardósia   neutro
+//
+// Os SVG embutidos (url data:) são as amostras sob os títulos, no kicker e
+// no fundo dos divisores (geradas por scripts/tema_svgs.py).
+// Parser do Quarto: sempre um espaço depois de ":" nas declarações.
+// =====================================================================
+
+$dg-paper: #FCFCFA;
+$dg-grid: #E8EDF4;
+$dg-ink: #14213D;
+$dg-muted: #5C6779;
+$dg-rule: #D9E0EA;
+$dg-blue: #2563EB;
+$dg-orange: #EA6A12;
+$dg-violet: #7048E8;
+$dg-green: #2F9E44;
+$dg-teal: #0B7285;
+$dg-crimson: #D6336C;
+$dg-slate: #6C7A91;
+$dg-night: #0F1E3A;
+
+/*-- scss:rules --*/
+
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap");
+
+:root {
+  --nova-bg: #{$dg-paper};
+  --eq-a: #{$dg-blue};
+  --eq-b: #{$dg-orange};
+  --eq-c: #{$dg-violet};
+  --eq-d: #{$dg-green};
+  --eq-e: #{$dg-teal};
+  --eq-f: #{$dg-crimson};
+  --eq-g: #{$dg-ink};
+  --eq-h: #{$dg-slate};
+  --anim-ink: #{$dg-ink};
+  --anim-muted: #{$dg-muted};
+  --anim-rule: #{$dg-rule};
+  --anim-rose: #{$dg-crimson};
+  --anim-serif: "IBM Plex Sans Condensed", "IBM Plex Sans", sans-serif;
+  --anim-sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --dg-mono: "IBM Plex Mono", Menlo, monospace;
+  // paleta das animações (digital-plus.js)
+  --dg-bg: #{$dg-paper};
+  --dg-ink: #{$dg-ink};
+  --dg-muted: #{$dg-muted};
+  --dg-grid: #{$dg-rule};
+  --dg-axis: #98A2B3;
+  --dg-ct: #{$dg-blue};
+  --dg-dt: #{$dg-orange};
+  --dg-hw: #{$dg-violet};
+  --dg-ctrl: #{$dg-green};
+  --dg-pl: #{$dg-teal};
+  --dg-al: #{$dg-crimson};
+}
+
+// papel quadriculado
+body, .reveal-viewport {
+  background-color: $dg-paper !important;
+  background-image:
+    linear-gradient($dg-grid 1px, transparent 1px),
+    linear-gradient(90deg, $dg-grid 1px, transparent 1px) !important;
+  background-size: 36px 36px !important;
+}
+.reveal { font-family: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif; color: $dg-ink; }
+.reveal p, .reveal li { color: $dg-ink; }
+.reveal .muted, .reveal .muted p { color: $dg-muted !important; }
+.reveal code { font-family: var(--dg-mono); }
+
+// ---------------------------------------------------------------------
+// Títulos: Plex Condensed, à esquerda, amostras sob o título
+// ---------------------------------------------------------------------
+.reveal .slide h2 {
+  font-family: "IBM Plex Sans Condensed", "IBM Plex Sans", sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: $dg-ink;
+  text-align: left;
+  margin: 34px 0 40px;
+  position: relative;
+}
+.reveal .slide h2::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -26px;
+  width: 150px;
+  height: 26px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' width='150' height='26' viewBox='0 0 150 26'%3E%3Cline x1='6' y1='24' x2='6' y2='11.0' stroke='%23EA6A12' stroke-width='2'/%3E%3Ccircle cx='6' cy='11.0' r='3.4' fill='%23EA6A12'/%3E%3Cline x1='21' y1='24' x2='21' y2='6.9' stroke='%23EA6A12' stroke-width='2'/%3E%3Ccircle cx='21' cy='6.9' r='3.4' fill='%23EA6A12'/%3E%3Cline x1='36' y1='24' x2='36' y2='5.0' stroke='%23EA6A12' stroke-width='2'/%3E%3Ccircle cx='36' cy='5.0' r='3.4' fill='%23EA6A12'/%3E%3Cline x1='51' y1='24' x2='51' y2='6.3' stroke='%23EA6A12' stroke-width='2'/%3E%3Ccircle cx='51' cy='6.3' r='3.4' fill='%23EA6A12'/%3E%3Cline x1='66' y1='24' x2='66' y2='10.2' stroke='%23EA6A12' stroke-width='2'/%3E%3Ccircle cx='66' cy='10.2' r='3.4' fill='%23EA6A12'/%3E%3Cline x1='81' y1='24' x2='81' y2='14.4' stroke='%23EA6A12' stroke-width='2'/%3E%3Ccircle cx='81' cy='14.4' r='3.4' fill='%23EA6A12'/%3E%3Cline x1='96' y1='24' x2='96' y2='16.9' stroke='%23EA6A12' stroke-width='2'/%3E%3Ccircle cx='96' cy='16.9' r='3.4' fill='%23EA6A12'/%3E%3Cline x1='111' y1='24' x2='111' y2='16.2' stroke='%23EA6A12' stroke-width='2'/%3E%3Ccircle cx='111' cy='16.2' r='3.4' fill='%23EA6A12'/%3E%3Cline x1='126' y1='24' x2='126' y2='12.7' stroke='%23EA6A12' stroke-width='2'/%3E%3Ccircle cx='126' cy='12.7' r='3.4' fill='%23EA6A12'/%3E%3Cline x1='141' y1='24' x2='141' y2='8.3' stroke='%23EA6A12' stroke-width='2'/%3E%3Ccircle cx='141' cy='8.3' r='3.4' fill='%23EA6A12'/%3E%3C/svg%3E") no-repeat;
+}
+.reveal .slide h3 { font-family: "IBM Plex Sans Condensed", sans-serif; color: $dg-ink; }
+
+.reveal .slide .kicker {
+  position: absolute;
+  top: 28px;
+  left: 80px;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin: 0;
+  font-family: var(--dg-mono);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: $dg-violet;
+}
+.reveal .slide .kicker::before { content: ""; width: 14px; height: 20px; background: url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' width='14' height='20' viewBox='0 0 14 20'%3E%3Cline x1='7' y1='20' x2='7' y2='7' stroke='%23EA6A12' stroke-width='2'/%3E%3Ccircle cx='7' cy='6' r='4.5' fill='%23EA6A12'/%3E%3C/svg%3E") no-repeat; }
+.reveal .slide p:has(> .kicker:only-child) { margin: 0; height: 0; }
+
+// ---------------------------------------------------------------------
+// Cartões técnicos: cantos retos, contorno fino, sombra deslocada
+// ---------------------------------------------------------------------
+.reveal .grade {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: repeat(var(--cols, 3), 1fr);
+  align-items: stretch;
+}
+.reveal .card {
+  background: #FFFFFF;
+  border: 1.5px solid $dg-ink;
+  border-radius: 4px;
+  padding: 20px 24px;
+  font-size: 28px;
+  line-height: 1.4;
+  box-shadow: 7px 7px 0 rgba(20, 33, 61, 0.10);
+  position: relative;
+}
+.reveal .card p { margin: 0.25em 0; }
+.reveal .card ul { margin: 0.2em 0 0; }
+.reveal .card .card-tit {
+  display: block;
+  font-family: "IBM Plex Sans Condensed", sans-serif;
+  font-weight: 700;
+  font-size: 33px;
+  color: $dg-ink;
+  margin-bottom: 6px;
+}
+.reveal .card .ico { display: block; font-size: 44px; line-height: 1.1; margin-bottom: 6px; }
+.reveal .card.ct { border-top: 7px solid $dg-blue; }
+.reveal .card.dt { border-top: 7px solid $dg-orange; }
+.reveal .card.hw { border-top: 7px solid $dg-violet; }
+.reveal .card.ctrl { border-top: 7px solid $dg-green; }
+.reveal .card.pl { border-top: 7px solid $dg-teal; }
+.reveal .card.al { border-top: 7px solid $dg-crimson; }
+.reveal .card.neutro { border-top: 7px solid $dg-slate; }
+.reveal .card.passo { padding-top: 62px; }
+.reveal .card.passo::before {
+  content: "k = " attr(data-n);
+  position: absolute;
+  top: 16px;
+  left: 24px;
+  font-family: var(--dg-mono);
+  font-weight: 600;
+  font-size: 24px;
+  color: $dg-orange;
+}
+// par de transformada: f(t) ⟷ F(z)
+.reveal .card.par { text-align: center; font-size: 30px; }
+.reveal .card.par .card-tit { font-size: 24px; font-family: var(--dg-mono); color: $dg-muted; font-weight: 500; }
+
+.reveal .alerta {
+  margin-top: 26px;
+  padding: 14px 26px;
+  border: 1.5px solid $dg-orange;
+  border-left: 8px solid $dg-orange;
+  background: #FFF6EF;
+  border-radius: 4px;
+  font-size: 30px;
+}
+.reveal .alerta p { margin: 0; }
+.reveal .alerta.al { border-color: $dg-crimson; background: #FDF0F4; }
+.reveal .alerta.hw { border-color: $dg-violet; background: #F4F1FE; }
+
+.reveal .sintese {
+  font-family: "IBM Plex Sans Condensed", sans-serif;
+  font-weight: 600;
+  font-size: 42px;
+  line-height: 1.25;
+  color: $dg-ink;
+  margin-top: 30px;
+}
+.reveal .sintese em { font-style: normal; color: $dg-orange; }
+
+// ---------------------------------------------------------------------
+// Número grande
+// ---------------------------------------------------------------------
+.reveal .bignum { display: flex; align-items: baseline; justify-content: center; gap: 46px; margin: 56px 0 6px; }
+.reveal .bignum p { display: contents; }
+.reveal .bignum .n {
+  font-family: "IBM Plex Sans Condensed", sans-serif;
+  font-weight: 700;
+  font-size: 190px;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.reveal .bignum .sep { font-size: 90px; color: $dg-muted; font-family: "IBM Plex Sans Condensed", sans-serif; }
+.reveal .bignum .ct { color: $dg-blue; }
+.reveal .bignum .dt { color: $dg-orange; }
+.reveal .bignum .hw { color: $dg-violet; }
+.reveal .bignum .ctrl { color: $dg-green; }
+.reveal .bignum .al { color: $dg-crimson; }
+.reveal .bignum-leg p { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; text-align: center; font-size: 28px; margin: 6px 0 34px; color: $dg-muted; }
+.reveal .centro { display: block; text-align: center; }
+
+// ---------------------------------------------------------------------
+// Pergunta: planta técnica (fundo marinho quadriculado)
+//   ## Título {.pergunta background-color="#0F1E3A"}
+// ---------------------------------------------------------------------
+.reveal .slides section.pergunta {
+  display: flex !important;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 160px 40px;
+}
+.reveal .slide-background.pergunta, .reveal .slides section.pergunta { background-color: $dg-night !important; }
+.reveal .slides section.pergunta h2 { display: none; }
+.reveal .slides section.pergunta .kicker { position: static; color: #9DB4FF; margin-bottom: 26px; }
+.reveal .slides section.pergunta .q {
+  font-family: "IBM Plex Sans Condensed", sans-serif;
+  font-weight: 700;
+  font-size: 86px;
+  line-height: 1.08;
+  color: #F3F6FC;
+}
+.reveal .slides section.pergunta .q p { color: #F3F6FC; margin: 0; }
+.reveal .slides section.pergunta .q em { font-style: normal; color: #FF9F5A; }
+.reveal .slides section.pergunta .q-sub { font-size: 32px; margin-top: 30px; }
+.reveal .slides section.pergunta .q-sub p { color: #A9B6D3; }
+
+// ---------------------------------------------------------------------
+// Divisores de seção: senoide amostrada (contínuo, amostras, escada)
+// ---------------------------------------------------------------------
+.reveal .slides section.title-slide.level1 {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' width='1600' height='360' viewBox='0 0 1600 360'%3E%3Cpath d='M0%2C180.0 L8%2C172.4 L16%2C164.9 L24%2C157.6 L32%2C150.3 L40%2C143.3 L48%2C136.5 L56%2C129.9 L64%2C123.6 L72%2C117.7 L80%2C112.0 L88%2C106.7 L96%2C101.8 L104%2C97.3 L112%2C93.2 L120%2C89.6 L128%2C86.4 L136%2C83.7 L144%2C81.4 L152%2C79.7 L160%2C78.4 L168%2C77.6 L176%2C77.3 L184%2C77.5 L192%2C78.2 L200%2C79.4 L208%2C81.0 L216%2C83.2 L224%2C85.7 L232%2C88.7 L240%2C92.1 L248%2C95.9 L256%2C100.1 L264%2C104.6 L272%2C109.5 L280%2C114.7 L288%2C120.1 L296%2C125.8 L304%2C131.8 L312%2C137.9 L320%2C144.2 L328%2C150.6 L336%2C157.1 L344%2C163.7 L352%2C170.4 L360%2C177.0 L368%2C183.6 L376%2C190.1 L384%2C196.6 L392%2C203.0 L400%2C209.1 L408%2C215.2 L416%2C221.0 L424%2C226.6 L432%2C231.9 L440%2C236.9 L448%2C241.7 L456%2C246.1 L464%2C250.2 L472%2C253.9 L480%2C257.2 L488%2C260.2 L496%2C262.7 L504%2C264.9 L512%2C266.6 L520%2C267.9 L528%2C268.8 L536%2C269.2 L544%2C269.2 L552%2C268.8 L560%2C268.0 L568%2C266.7 L576%2C265.1 L584%2C263.0 L592%2C260.6 L600%2C257.8 L608%2C254.7 L616%2C251.2 L624%2C247.4 L632%2C243.3 L640%2C238.9 L648%2C234.2 L656%2C229.4 L664%2C224.3 L672%2C219.0 L680%2C213.6 L688%2C208.1 L696%2C202.5 L704%2C196.8 L712%2C191.0 L720%2C185.2 L728%2C179.5 L736%2C173.8 L744%2C168.1 L752%2C162.5 L760%2C157.1 L768%2C151.8 L776%2C146.6 L784%2C141.7 L792%2C137.0 L800%2C132.5 L808%2C128.2 L816%2C124.3 L824%2C120.6 L832%2C117.2 L840%2C114.1 L848%2C111.4 L856%2C109.0 L864%2C107.0 L872%2C105.3 L880%2C104.0 L888%2C103.1 L896%2C102.6 L904%2C102.4 L912%2C102.6 L920%2C103.1 L928%2C104.0 L936%2C105.3 L944%2C106.9 L952%2C108.9 L960%2C111.2 L968%2C113.8 L976%2C116.7 L984%2C119.9 L992%2C123.3 L1000%2C127.1 L1008%2C131.0 L1016%2C135.1 L1024%2C139.5 L1032%2C144.0 L1040%2C148.6 L1048%2C153.4 L1056%2C158.2 L1064%2C163.2 L1072%2C168.2 L1080%2C173.2 L1088%2C178.2 L1096%2C183.2 L1104%2C188.1 L1112%2C193.0 L1120%2C197.8 L1128%2C202.5 L1136%2C207.0 L1144%2C211.4 L1152%2C215.6 L1160%2C219.6 L1168%2C223.4 L1176%2C226.9 L1184%2C230.3 L1192%2C233.3 L1200%2C236.1 L1208%2C238.6 L1216%2C240.8 L1224%2C242.7 L1232%2C244.3 L1240%2C245.6 L1248%2C246.5 L1256%2C247.1 L1264%2C247.5 L1272%2C247.4 L1280%2C247.1 L1288%2C246.4 L1296%2C245.5 L1304%2C244.2 L1312%2C242.6 L1320%2C240.8 L1328%2C238.6 L1336%2C236.2 L1344%2C233.6 L1352%2C230.7 L1360%2C227.5 L1368%2C224.2 L1376%2C220.7 L1384%2C217.0 L1392%2C213.1 L1400%2C209.1 L1408%2C205.0 L1416%2C200.9 L1424%2C196.6 L1432%2C192.3 L1440%2C187.9 L1448%2C183.6 L1456%2C179.2 L1464%2C174.9 L1472%2C170.6 L1480%2C166.4 L1488%2C162.3 L1496%2C158.3 L1504%2C154.4 L1512%2C150.7 L1520%2C147.2 L1528%2C143.8 L1536%2C140.6 L1544%2C137.6 L1552%2C134.8 L1560%2C132.3 L1568%2C130.0 L1576%2C128.0 L1584%2C126.2 L1592%2C124.7 L1600%2C123.5' fill='none' stroke='%232563EB' stroke-width='3' opacity='0.55'/%3E%3Cpolyline points='0%2C180.0 64%2C180.0 64%2C123.6 128%2C123.6 128%2C86.4 192%2C86.4 192%2C78.2 256%2C78.2 256%2C100.1 320%2C100.1 320%2C144.2 384%2C144.2 384%2C196.6 448%2C196.6 448%2C241.7 512%2C241.7 512%2C266.6 576%2C266.6 576%2C265.1 640%2C265.1 640%2C238.9 704%2C238.9 704%2C196.8 768%2C196.8 768%2C151.8 832%2C151.8 832%2C117.2 896%2C117.2 896%2C102.6 960%2C102.6 960%2C111.2 1024%2C111.2 1024%2C139.5 1088%2C139.5 1088%2C178.2 1152%2C178.2 1152%2C215.6 1216%2C215.6 1216%2C240.8 1280%2C240.8 1280%2C247.1 1344%2C247.1 1344%2C233.6 1408%2C233.6 1408%2C205.0 1472%2C205.0 1472%2C170.6 1536%2C170.6 1536%2C140.6 1600%2C140.6 1600%2C123.5 1664%2C123.5' fill='none' stroke='%237048E8' stroke-width='2.5' opacity='0.35'/%3E%3Cline x1='0' y1='360' x2='0' y2='180.0' stroke='%23EA6A12' stroke-width='2' opacity='0.5'/%3E%3Ccircle cx='0' cy='180.0' r='7' fill='%23EA6A12' opacity='0.85'/%3E%3Cline x1='64' y1='360' x2='64' y2='123.6' stroke='%23EA6A12' stroke-width='2' opacity='0.5'/%3E%3Ccircle cx='64' cy='123.6' r='7' fill='%23EA6A12' opacity='0.85'/%3E%3Cline x1='128' y1='360' x2='128' y2='86.4' stroke='%23EA6A12' stroke-width='2' opacity='0.5'/%3E%3Ccircle cx='128' cy='86.4' r='7' fill='%23EA6A12' opacity='0.85'/%3E%3Cline x1='192' y1='360' x2='192' y2='78.2' stroke='%23EA6A12' stroke-width='2' opacity='0.5'/%3E%3Ccircle cx='192' cy='78.2' r='7' fill='%23EA6A12' opacity='0.85'/%3E%3Cline x1='256' y1='360' x2='256' y2='100.1' stroke='%23EA6A12' stroke-width='2' opacity='0.5'/%3E%3Ccircle cx='256' cy='100.1' r='7' fill='%23EA6A12' opacity='0.85'/%3E%3Cline x1='320' y1='360' x2='320' y2='144.2' stroke='%23EA6A12' stroke-width='2' opacity='0.5'/%3E%3Ccircle cx='320' cy='144.2' r='7' fill='%23EA6A12' opacity='0.85'/%3E%3Cline x1='384' y1='360' x2='384' y2='196.6' stroke='%23EA6A12' stroke-width='2' opacity='0.5'/%3E%3Ccircle cx='384' cy='196.6' r='7' fill='%23EA6A12' opacity='0.85'/%3E%3Cline x1='448' y1='360' x2='448' y2='241.7' stroke='%23EA6A12' stroke-width='2' opacity='0.5'/%3E%3Ccircle cx='448' cy='241.7' r='7' fill='%23EA6A12' opacity='0.85'/%3E%3Cline x1='512' y1='360' x2='512' y2='266.6' stroke='%23EA6A12' stroke-width='2' opacity='0.5'/%3E%3Ccircle cx='512' cy='266.6' r='7' fill='%23EA6A12' opacity='0.85'/%3E%3Cline x1='576' y1='360' x2='576' y2='265.1' stroke='%23EA6A12' stroke-width='2' opacity='0.5'/%3E%3Ccircle cx='576' cy='265.1' r='7' fill='%23EA6A12' opacity='0.85'/%3E%3Cline x1='640' y1='360' x2='640' y2='238.9' stroke='%23EA6A12' stroke-width='2' opacity='0.5'/%3E%3Ccircle cx='640' cy='238.9' r='7' fill='%23EA6A12' opacity='0.85'/%3E%3Cline x1='704' y1='360' x2='704' y2='196.8' stroke='%23EA6A12' stroke-width='2' opacity='0.5'/%3E%3Ccircle cx='704' cy='196.8' r='7' fill='%23EA6A12' opacity='0.85'/%3E%3Cline x1='768' y1='360' x2='768' y2='151.8' stroke='%23EA6A12' stroke-width='2' opacity='0.5'/%3E%3Ccircle cx='768' cy='151.8' r='7' fill='%23EA6A12' opacity='0.85'/%3E%3Cline x1='832' y1='360' x2='832' y2='117.2' stroke='%23EA6A12' stroke-width='2' opacity='0.5'/%3E%3Ccircle cx='832' cy='117.2' r='7' fill='%23EA6A12' opacity='0.85'/%3E%3Cline x1='896' y1='360' x2='896' y2='102.6' stroke='%23EA6A12' stroke-width='2' opacity='0.5'/%3E%3Ccircle cx='896' cy='102.6' r='7' fill='%23EA6A12' opacity='0.85'/%3E%3Cline x1='960' y1='360' x2='960' y2='111.2' stroke='%23EA6A12' stroke-width='2' opacity='0.5'/%3E%3Ccircle cx='960' cy='111.2' r='7' fill='%23EA6A12' opacity='0.85'/%3E%3Cline x1='1024' y1='360' x2='1024' y2='139.5' stroke='%23EA6A12' stroke-width='2' opacity='0.5'/%3E%3Ccircle cx='1024' cy='139.5' r='7' fill='%23EA6A12' opacity='0.85'/%3E%3Cline x1='1088' y1='360' x2='1088' y2='178.2' stroke='%23EA6A12' stroke-width='2' opacity='0.5'/%3E%3Ccircle cx='1088' cy='178.2' r='7' fill='%23EA6A12' opacity='0.85'/%3E%3Cline x1='1152' y1='360' x2='1152' y2='215.6' stroke='%23EA6A12' stroke-width='2' opacity='0.5'/%3E%3Ccircle cx='1152' cy='215.6' r='7' fill='%23EA6A12' opacity='0.85'/%3E%3Cline x1='1216' y1='360' x2='1216' y2='240.8' stroke='%23EA6A12' stroke-width='2' opacity='0.5'/%3E%3Ccircle cx='1216' cy='240.8' r='7' fill='%23EA6A12' opacity='0.85'/%3E%3Cline x1='1280' y1='360' x2='1280' y2='247.1' stroke='%23EA6A12' stroke-width='2' opacity='0.5'/%3E%3Ccircle cx='1280' cy='247.1' r='7' fill='%23EA6A12' opacity='0.85'/%3E%3Cline x1='1344' y1='360' x2='1344' y2='233.6' stroke='%23EA6A12' stroke-width='2' opacity='0.5'/%3E%3Ccircle cx='1344' cy='233.6' r='7' fill='%23EA6A12' opacity='0.85'/%3E%3Cline x1='1408' y1='360' x2='1408' y2='205.0' stroke='%23EA6A12' stroke-width='2' opacity='0.5'/%3E%3Ccircle cx='1408' cy='205.0' r='7' fill='%23EA6A12' opacity='0.85'/%3E%3Cline x1='1472' y1='360' x2='1472' y2='170.6' stroke='%23EA6A12' stroke-width='2' opacity='0.5'/%3E%3Ccircle cx='1472' cy='170.6' r='7' fill='%23EA6A12' opacity='0.85'/%3E%3Cline x1='1536' y1='360' x2='1536' y2='140.6' stroke='%23EA6A12' stroke-width='2' opacity='0.5'/%3E%3Ccircle cx='1536' cy='140.6' r='7' fill='%23EA6A12' opacity='0.85'/%3E%3Cline x1='1600' y1='360' x2='1600' y2='123.5' stroke='%23EA6A12' stroke-width='2' opacity='0.5'/%3E%3Ccircle cx='1600' cy='123.5' r='7' fill='%23EA6A12' opacity='0.85'/%3E%3C/svg%3E") 0 100% / 100% auto no-repeat !important;
+}
+.reveal .slides section.title-slide.level1 h1 {
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+  padding: 0 140px;
+  font-family: "IBM Plex Sans Condensed", sans-serif;
+  font-weight: 700;
+  font-size: 104px;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+  color: $dg-ink;
+}
+.reveal .slides section.title-slide.level1 h1::before,
+.reveal .slides section.title-slide.level1 h1::after { display: none; }
+.reveal .slides section.title-slide.level1 .nova-secnum {
+  text-align: left;
+  padding-left: 140px;
+  font-family: var(--dg-mono);
+  font-size: 24px;
+  color: $dg-orange;
+}
+.reveal .slides section.title-slide.level1 .nova-secnum::before { content: "§ "; }
+.reveal .slides section.title-slide.level1 > ul { justify-content: flex-start; padding-left: 140px; margin-left: 0; margin-top: 40px; }
+.reveal .slides section.title-slide.level1 > ul li { color: $dg-muted !important; font-style: normal; font-family: var(--dg-mono); font-size: 24px; }
+.reveal .slides section.title-slide.level1 > ul li::before { color: $dg-orange !important; background: $dg-orange !important; }
+
+// capa
+.reveal #title-slide .title { font-family: "IBM Plex Sans Condensed", sans-serif !important; color: $dg-ink !important; font-weight: 700 !important; }
+
+// ---------------------------------------------------------------------
+// Animações (digital-plus.js): papel liso por trás do canvas, "repetir"
+// ---------------------------------------------------------------------
+.reveal .anim-plus { position: relative; background: $dg-paper; outline: 1.5px solid $dg-rule; }
+.reveal .anim-plus canvas.nova-canvas { width: 100%; height: 100%; display: block; }
+.reveal .anim-live { position: relative; background: $dg-paper; }
+.reveal .dg-replay {
+  position: absolute;
+  right: 0;
+  top: -54px;
+  z-index: 5;
+  font-family: var(--dg-mono);
+  font-size: 17px;
+  padding: 5px 14px;
+  border-radius: 3px;
+  border: 1.5px solid currentColor;
+  background: $dg-paper;
+  color: $dg-muted;
+  cursor: pointer;
+}
+.reveal .dg-replay:hover { color: $dg-orange; }
+
+// diagramas em SVG
+.reveal svg.diag { width: 100%; display: block; overflow: visible; }
+.reveal svg.diag text { font-family: "IBM Plex Sans", sans-serif; }
+.reveal svg.diag .mono { font-family: "IBM Plex Mono", monospace; }
