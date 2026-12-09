@@ -13,7 +13,7 @@ resources:
 ---
 
 <!-- Material de origem (aproveitado e aprofundado):
-     ~/GitRTx/Notas/fundamentos/identificacao-sistemas/Ident01–04 (reta, PRBS, ARX, notebook LIT);
+     ~/GitRTx/IdentificacaoSistemas/Notas/Ident01–04 (reta, PRBS, ARX, notebook LIT);
      ~/LINCE/ProjetosCCS/Notas/IdentificacaoSallenKeyPRBS (ensaio real, dados em dados/);
      ~/GitRTx/NovaPresent/anims/rls.mp4 (vídeo do MQR).
      Funções de apoio: scripts/ident.py. Animações: anims/ident.js. -->

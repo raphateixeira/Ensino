@@ -1,6 +1,6 @@
 """Funções de apoio da aula de identificação (Tópicos Especiais em Controle).
 
-Reúne o que as notas Ident01–04 (Notas/fundamentos/identificacao-sistemas) e a nota
+Reúne o que as notas Ident01–04 (IdentificacaoSistemas/Notas) e a nota
 do filtro Sallen-Key (ProjetosCCS/Notas/IdentificacaoSallenKeyPRBS) usavam:
 leitura do CSV do CCS, PRBS por LFSR, ARX por mínimos quadrados, simulação livre,
 FIT e autocorrelação dos resíduos.
